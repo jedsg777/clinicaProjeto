@@ -1,0 +1,36 @@
+<div
+  class="mf-picker"
+  data-ajax-picker
+  data-tipo="{{ tipo }}"
+  data-field-name="{{ field_name }}"
+  data-search-url="{% url 'api_catalogo_buscar' tipo %}"
+  data-create-url="{% url 'api_catalogo_criar' tipo %}"
+  data-badge-color="{{ badge_color|default:'teal' }}"
+>
+  <div class="mf-picker-selected" data-picker-selected>
+    {% for item in selected_items %}
+      <span class="mf-picker-chip mf-badge mf-badge-{% if item.cor %}{{ item.cor }}{% else %}{{ badge_color|default:'teal' }}{% endif %}" data-item-id="{{ item.pk }}">
+        <span class="mf-picker-chip-text">{{ item }}</span>
+        <button type="button" class="mf-picker-chip-remove" data-remove-id="{{ item.pk }}" aria-label="Remover {{ item }}">&times;</button>
+        <input type="hidden" name="{{ field_name }}" value="{{ item.pk }}">
+      </span>
+    {% endfor %}
+    <span class="mf-picker-empty-hint" data-picker-empty {% if selected_items %}style="display: none;"{% endif %}>
+      Nenhum item selecionado. Pesquise abaixo para adicionar.
+    </span>
+  </div>
+
+  <div class="mf-picker-search-wrap">
+    <input
+      type="text"
+      class="mf-input mf-picker-search"
+      data-picker-input
+      placeholder="{{ placeholder|default:'Pesquisar e adicionar...' }}"
+      autocomplete="off"
+    >
+  </div>
+
+  <div class="mf-picker-results" data-picker-results role="listbox" aria-label="{{ placeholder|default:'Resultados da busca' }}">
+    <div class="mf-picker-status">Digite para buscar ou clique no campo para ver as opções disponíveis.</div>
+  </div>
+</div>

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Catálogo Clínico (Tags, Doenças e Medicamentos) — MedFlow{% endblock %}
+
+{% block content %}
+<div class="mf-page-header">
+  <div>
+    <h1 class="mf-page-title">Catálogo Clínico</h1>
+    <p class="mf-page-subtitle">Cadastre e gerencie tags de pacientes (ex: Hipertenso), doenças/comorbidades e medicamentos da clínica.</p>
+  </div>
+  <div class="mf-header-actions">
+    <a href="{% url 'tag_nova' %}" class="mf-btn mf-btn-outline">+ Nova Tag</a>
+    <a href="{% url 'doenca_nova' %}" class="mf-btn mf-btn-outline">+ Nova Doença</a>
+    <a href="{% url 'medicamento_novo' %}" class="mf-btn mf-btn-primary">+ Novo Medicamento</a>
+  </div>
+</div>
+
+<section class="mf-filter-bar">
+  <div class="mf-tabs">
+    <a href="?aba=tags" class="mf-tab {% if aba == 'tags' %}active{% endif %}">Tags Clínicas ({{ tags|length }})</a>
+    <a href="?aba=doencas" class="mf-tab {% if aba == 'doencas' %}active{% endif %}">Doenças / Comorbidades ({{ doencas|length }})</a>
+    <a href="?aba=medicamentos" class="mf-tab {% if aba == 'medicamentos' %}active{% endif %}">Medicamentos ({{ medicamentos|length }})</a>
+  </div>
+</section>
+
+{% if aba == 'tags' %}
+<div class="mf-grid-2-1">
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <h2 class="mf-card-title">Tags Cadastradas</h2>
+    </div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Tag</th>
+            <th>Descrição</th>
+            <th>Pacientes</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tag in tags %}
+          <tr>
+            <td><span class="mf-badge mf-badge-{{ tag.cor }}">{{ tag.nome }}</span></td>
+            <td class="mf-cell-sub">{{ tag.descricao|default:"—" }}</td>
+            <td><strong>{{ tag.total_pacientes }}</strong></td>
+            <td>
+              <div class="mf-actions-row">
+                <a href="{% url 'tag_editar' tag.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Editar</a>
+                <form method="post" action="{% url 'tag_excluir' tag.pk %}" class="mf-inline-form">
+                  {% csrf_token %}
+                  <button type="submit" class="mf-btn mf-btn-danger mf-btn-sm">Excluir</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="mf-empty">Nenhuma tag cadastrada ainda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mf-card">
+    <div class="mf-card-header"><h2 class="mf-card-title">Adicionar Nova Tag</h2></div>
+    <div class="mf-card-body">
+      <form method="post" action="{% url 'tag_nova' %}">
+        {% csrf_token %}
+        {% for field in form_tag %}
+          <div class="mf-field">
+            <label class="mf-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="mf-btn mf-btn-primary" style="width: 100%;">Cadastrar Tag</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+{% elif aba == 'doencas' %}
+<div class="mf-grid-2-1">
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <h2 class="mf-card-title">Doenças e Comorbidades</h2>
+    </div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Doença / CID-10</th>
+            <th>Classificação</th>
+            <th>Pacientes</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in doencas %}
+          <tr>
+            <td>
+              <div class="mf-cell-title">{{ d.nome }}</div>
+              <div class="mf-cell-sub">{% if d.cid_10 %}CID-10: {{ d.cid_10 }}{% endif %} {% if d.descricao %}&middot; {{ d.descricao|truncatechars:60 }}{% endif %}</div>
+            </td>
+            <td><span class="mf-badge mf-badge-amber">{{ d.get_gravidade_display }}</span></td>
+            <td><strong>{{ d.total_pacientes }}</strong></td>
+            <td>
+              <div class="mf-actions-row">
+                <a href="{% url 'doenca_editar' d.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Editar</a>
+                <form method="post" action="{% url 'doenca_excluir' d.pk %}" class="mf-inline-form">
+                  {% csrf_token %}
+                  <button type="submit" class="mf-btn mf-btn-danger mf-btn-sm">Excluir</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="mf-empty">Nenhuma doença cadastrada ainda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mf-card">
+    <div class="mf-card-header"><h2 class="mf-card-title">Adicionar Nova Doença</h2></div>
+    <div class="mf-card-body">
+      <form method="post" action="{% url 'doenca_nova' %}">
+        {% csrf_token %}
+        {% for field in form_doenca %}
+          <div class="mf-field">
+            <label class="mf-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="mf-btn mf-btn-primary" style="width: 100%;">Cadastrar Doença</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+{% else %}
+<div class="mf-grid-2-1">
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <h2 class="mf-card-title">Medicamentos Cadastrados</h2>
+    </div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Medicamento &amp; Dosagem</th>
+            <th>Forma</th>
+            <th>Uso Contínuo</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in medicamentos %}
+          <tr>
+            <td>
+              <div class="mf-cell-title">{{ m.nome }} &mdash; {{ m.dosagem }}</div>
+              <div class="mf-cell-sub">{% if m.principio_ativo %}Princípio ativo: {{ m.principio_ativo }}{% endif %}{% if m.contraindicacoes %} &middot; Alerta: {{ m.contraindicacoes|truncatechars:50 }}{% endif %}</div>
+            </td>
+            <td><span class="mf-badge mf-badge-blue">{{ m.get_forma_farmaceutica_display }}</span></td>
+            <td><strong>{{ m.total_pacientes }} paciente{{ m.total_pacientes|pluralize:"s" }}</strong></td>
+            <td>
+              <div class="mf-actions-row">
+                <a href="{% url 'medicamento_editar' m.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Editar</a>
+                <form method="post" action="{% url 'medicamento_excluir' m.pk %}" class="mf-inline-form">
+                  {% csrf_token %}
+                  <button type="submit" class="mf-btn mf-btn-danger mf-btn-sm">Excluir</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="mf-empty">Nenhum medicamento cadastrado ainda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mf-card">
+    <div class="mf-card-header"><h2 class="mf-card-title">Adicionar Novo Medicamento</h2></div>
+    <div class="mf-card-body">
+      <form method="post" action="{% url 'medicamento_novo' %}">
+        {% csrf_token %}
+        {% for field in form_medicamento %}
+          <div class="mf-field">
+            <label class="mf-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="mf-btn mf-btn-primary" style="width: 100%;">Cadastrar Medicamento</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

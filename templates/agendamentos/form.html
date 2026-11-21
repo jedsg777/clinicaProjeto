@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} — MedFlow{% endblock %}
+
+{% block content %}
+<div class="mf-page-header mf-form-card" style="margin-bottom: 18px;">
+  <div>
+    <h1 class="mf-page-title">{{ titulo }}</h1>
+    <p class="mf-page-subtitle">Defina o paciente, horário, especialista, sala/equipamento e observações do atendimento.</p>
+  </div>
+  <a href="{% url 'agendamentos_lista' %}" class="mf-btn mf-btn-outline">&larr; Voltar</a>
+</div>
+
+<section class="mf-card mf-form-card">
+  <div class="mf-card-body">
+    <form method="post">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="mf-alert mf-alert-error" style="margin-bottom: 16px;">
+          {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="mf-form-grid">
+        <div class="mf-field mf-field-full">
+          <label class="mf-label" for="{{ form.paciente.id_for_label }}">Paciente Selecionado *</label>
+          {{ form.paciente }}
+          <span class="mf-help">Ao selecionar o paciente, o histórico clínico, tags e comorbidades ficam vinculados ao atendimento.</span>
+          {% if form.paciente.errors %}<ul class="mf-errorlist">{% for e in form.paciente.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="mf-field">
+          <label class="mf-label" for="{{ form.profissional.id_for_label }}">Médico / Especialista Responsável *</label>
+          {{ form.profissional }}
+          {% if form.profissional.errors %}<ul class="mf-errorlist">{% for e in form.profissional.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="mf-field">
+          <label class="mf-label" for="{{ form.especialidade_motivo.id_for_label }}">Motivo / Especialidade da Consulta *</label>
+          {{ form.especialidade_motivo }}
+          {% if form.especialidade_motivo.errors %}<ul class="mf-errorlist">{% for e in form.especialidade_motivo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="mf-field">
+          <label class="mf-label" for="{{ form.sala.id_for_label }}">Sala de Atendimento (Bloqueio Automático de Conflitos)</label>
+          {{ form.sala }}
+        </div>
+
+        <div class="mf-field">
+          <label class="mf-label" for="{{ form.equipamento.id_for_label }}">Equipamento Médico (Opcional)</label>
+          {{ form.equipamento }}
+        </div>
+
+        <div class="mf-field">
+          <label class="mf-label" for="{{ form.data_hora.id_for_label }}">Data e Horário *</label>
+          {{ form.data_hora }}
+          {% if form.data_hora.errors %}<ul class="mf-errorlist">{% for e in form.data_hora.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="mf-field">
+          <label class="mf-label" for="{{ form.duracao_minutos.id_for_label }}">Duração Estimada (min)</label>
+          {{ form.duracao_minutos }}
+          {% if form.duracao_minutos.errors %}<ul class="mf-errorlist">{% for e in form.duracao_minutos.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="mf-field">
+          <label class="mf-label" for="{{ form.status.id_for_label }}">Status Inicial do Agendamento</label>
+          {{ form.status }}
+        </div>
+
+        <div class="mf-field">
+          <label class="mf-label" for="{{ form.valor.id_for_label }}">Valor da Consulta (R$)</label>
+          {{ form.valor }}
+        </div>
+
+        <div class="mf-field mf-field-full">
+          <label class="mf-label" for="{{ form.observacoes_queixas.id_for_label }}">Observações e Queixas Prévias</label>
+          {{ form.observacoes_queixas }}
+        </div>
+      </div>
+
+      <div class="mf-form-actions">
+        <a href="{% url 'agendamentos_lista' %}" class="mf-btn mf-btn-outline">Cancelar</a>
+        <button type="submit" class="mf-btn mf-btn-primary">&#10003; Confirmar e Agendar Consulta</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

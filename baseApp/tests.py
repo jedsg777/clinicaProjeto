@@ -1,3 +1,326 @@
-from django.test import TestCase
+from datetime import date, timedelta
+from decimal import Decimal
 
-# Create your tests here.
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import (
+    Agendamento,
+    Doenca,
+    Equipamento,
+    LancamentoFinanceiro,
+    Lembrete,
+    LogAuditoria,
+    Medicamento,
+    Paciente,
+    PerfilUsuario,
+    RegistroProntuario,
+    Sala,
+    Tag,
+)
+from .validators import formatar_cpf, mascarar_cpf, validar_cpf
+
+
+class MedFlowTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='admin_test',
+            password='Password@1234',
+            first_name='Admin',
+            last_name='Clinica',
+            is_staff=True,
+            is_superuser=True,
+        )
+        PerfilUsuario.objects.create(user=self.admin, cargo='ADMIN')
+
+        self.medico = User.objects.create_user(
+            username='medico_test',
+            password='Password@1234',
+            first_name='Dra. Ana',
+            last_name='Médica',
+        )
+        PerfilUsuario.objects.create(
+            user=self.medico, cargo='MEDICO', especialidade='Cardiologia'
+        )
+
+        self.recepcao = User.objects.create_user(
+            username='recep_test',
+            password='Password@1234',
+            first_name='João',
+            last_name='Recepção',
+        )
+        PerfilUsuario.objects.create(user=self.recepcao, cargo='RECEPCIONISTA')
+
+        self.tag_hipertenso = Tag.objects.create(nome='Hipertenso', cor='amber')
+        self.doenca_has = Doenca.objects.create(
+            nome='Hipertensão Arterial', cid_10='I10', gravidade='CRONICA'
+        )
+        self.med_losartana = Medicamento.objects.create(
+            nome='Losartana', dosagem='50mg', forma_farmaceutica='COMPRIMIDO'
+        )
+        self.sala1 = Sala.objects.create(nome='Consultório 01', tipo='CONSULTORIO')
+        self.equip1 = Equipamento.objects.create(nome='ECG Digital', sala_padrao=self.sala1)
+
+        self.paciente = Paciente.objects.create(
+            nome_completo='Maria da Silva',
+            cpf='52998224725',
+            data_nascimento=date(1985, 5, 20),
+            telefone='(84) 99999-1111',
+            email='maria@exemplo.com',
+            descricao='Descrição inicial da paciente.',
+        )
+        self.paciente.tags.add(self.tag_hipertenso)
+
+    # 1. Validação e Proteção LGPD de CPF
+    def test_validacao_e_mascara_cpf(self):
+        validar_cpf('529.982.247-25')
+        self.assertEqual(formatar_cpf('52998224725'), '529.982.247-25')
+        self.assertEqual(mascarar_cpf('529.982.247-25'), '***.982.247-**')
+        with self.assertRaises(ValidationError):
+            validar_cpf('111.111.111-11')
+        with self.assertRaises(ValidationError):
+            validar_cpf('529.982.247-00')
+
+    # 2. Autenticação obrigatória
+    def test_acesso_anonimo_redireciona_para_login(self):
+        resp = self.client.get(reverse('painel'))
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn('/entrar/', resp.url)
+
+        resp_pac = self.client.get(reverse('pacientes_lista'))
+        self.assertEqual(resp_pac.status_code, 302)
+
+    # 3. Controle de Permissões (RBAC)
+    def test_recepcionista_nao_acessa_usuarios_nem_cria_prontuario(self):
+        self.client.login(username='recep_test', password='Password@1234')
+        resp_users = self.client.get(reverse('usuarios_lista'))
+        self.assertEqual(resp_users.status_code, 302)
+        self.assertEqual(resp_users.url, reverse('painel'))
+
+        resp_pep = self.client.post(
+            reverse('prontuario_criar', args=[self.paciente.pk]),
+            {
+                'tipo': 'ANAMNESE',
+                'queixa_principal': 'Teste',
+                'anamnese_descricao': 'Tentativa sem permissão',
+            },
+        )
+        self.assertEqual(resp_pep.status_code, 302)
+        self.assertEqual(RegistroProntuario.objects.count(), 0)
+
+    def test_medico_pode_criar_prontuario(self):
+        self.client.login(username='medico_test', password='Password@1234')
+        resp = self.client.post(
+            reverse('prontuario_criar', args=[self.paciente.pk]),
+            {
+                'tipo': 'ANAMNESE',
+                'queixa_principal': 'Pressão elevada',
+                'anamnese_descricao': 'PA 150x95 mmHg.',
+                'doencas_diagnosticadas': [self.doenca_has.pk],
+                'medicamentos_prescritos': [self.med_losartana.pk],
+                'posologia_prescricao': '1 comp ao dia',
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(RegistroProntuario.objects.count(), 1)
+        self.assertIn(self.doenca_has, self.paciente.doencas.all())
+
+    # 4. Proteção CSRF ativa
+    def test_csrf_obrigatorio_em_post(self):
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.login(username='admin_test', password='Password@1234')
+        resp = csrf_client.post(
+            reverse('tag_nova'),
+            {'nome': 'SemCSRF', 'cor': 'red'},
+        )
+        self.assertEqual(resp.status_code, 403)
+
+    # 5. Edição de Descrição e Tags (ex: Hipertenso) no perfil do paciente
+    def test_editar_descricao_e_tags_paciente(self):
+        self.client.login(username='medico_test', password='Password@1234')
+        resp = self.client.post(
+            reverse('paciente_adicionar_tag_rapida', args=[self.paciente.pk]),
+            {'nome': 'Gestante', 'cor': 'purple'},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(self.paciente.tags.filter(nome='Gestante').exists())
+
+        resp2 = self.client.post(
+            reverse('paciente_atualizar_clinico', args=[self.paciente.pk]),
+            {
+                'descricao': 'Descrição clínica atualizada com sucesso.',
+                'alergias': 'Penicilina',
+                'tags': [self.tag_hipertenso.pk],
+                'doencas': [self.doenca_has.pk],
+                'medicamentos_continuos': [self.med_losartana.pk],
+            },
+        )
+        self.assertEqual(resp2.status_code, 302)
+        self.paciente.refresh_from_db()
+        self.assertEqual(self.paciente.descricao, 'Descrição clínica atualizada com sucesso.')
+        self.assertEqual(self.paciente.alergias, 'Penicilina')
+
+    # 6. Auditoria LGPD ao revelar CPF completo
+    def test_revelar_cpf_gera_log_auditoria(self):
+        self.client.login(username='medico_test', password='Password@1234')
+        resp = self.client.get(reverse('paciente_detalhe', args=[self.paciente.pk]) + '?ver_cpf=1')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, '529.982.247-25')
+        self.assertTrue(LogAuditoria.objects.filter(acao='VISUALIZOU_CPF').exists())
+
+    # 7. Admin pode cadastrar novo usuário
+    def test_admin_cria_novo_usuario(self):
+        self.client.login(username='admin_test', password='Password@1234')
+        resp = self.client.post(
+            reverse('usuario_novo'),
+            {
+                'username': 'fisio.lucas',
+                'first_name': 'Lucas',
+                'last_name': 'Fisioterapeuta',
+                'email': 'lucas@medflow.local',
+                'cargo': 'FISIOTERAPEUTA',
+                'especialidade': 'Ortopedia',
+                'registro_conselho': 'CREFITO 9981',
+                'password': 'SenhaForte@2026',
+                'password_confirm': 'SenhaForte@2026',
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        u = User.objects.get(username='fisio.lucas')
+        self.assertEqual(u.perfil.cargo, 'FISIOTERAPEUTA')
+
+    # 8. Bloqueio de duplo agendamento de Profissional, Sala e Equipamento
+    def test_bloqueio_conflito_agendamento(self):
+        horario = timezone.now() + timedelta(days=1)
+        Agendamento.objects.create(
+            paciente=self.paciente,
+            profissional=self.medico,
+            especialidade_motivo='Cardiologia',
+            sala=self.sala1,
+            equipamento=self.equip1,
+            data_hora=horario,
+            duracao_minutos=30,
+            status='CONFIRMADO',
+            valor=Decimal('200.00'),
+        )
+
+        # Mesmo profissional em horário sobreposto
+        with self.assertRaises(ValidationError):
+            Agendamento.objects.create(
+                paciente=self.paciente,
+                profissional=self.medico,
+                especialidade_motivo='Retorno',
+                data_hora=horario + timedelta(minutes=15),
+                duracao_minutos=30,
+            )
+
+        # Mesmo horário, outro profissional, mas mesma sala
+        with self.assertRaises(ValidationError):
+            Agendamento.objects.create(
+                paciente=self.paciente,
+                profissional=self.admin,
+                especialidade_motivo='Avaliação',
+                sala=self.sala1,
+                data_hora=horario + timedelta(minutes=10),
+                duracao_minutos=30,
+            )
+
+        # Mesmo horário, outro profissional, outra sala, mas mesmo equipamento
+        sala2 = Sala.objects.create(nome='Consultório 02')
+        with self.assertRaises(ValidationError):
+            Agendamento.objects.create(
+                paciente=self.paciente,
+                profissional=self.admin,
+                especialidade_motivo='Exame ECG',
+                sala=sala2,
+                equipamento=self.equip1,
+                data_hora=horario + timedelta(minutes=5),
+                duracao_minutos=30,
+            )
+
+    # 9. Geração e Disparo de Lembretes Automáticos
+    def test_gerar_e_disparar_lembretes(self):
+        self.client.login(username='recep_test', password='Password@1234')
+        Agendamento.objects.create(
+            paciente=self.paciente,
+            profissional=self.medico,
+            especialidade_motivo='Cardiologia',
+            sala=self.sala1,
+            data_hora=timezone.now() + timedelta(days=2),
+            duracao_minutos=30,
+            status='CONFIRMADO',
+        )
+        self.client.post(reverse('lembretes_gerar'))
+        self.assertEqual(Lembrete.objects.count(), 1)
+        lem = Lembrete.objects.first()
+        self.assertEqual(lem.status, 'PENDENTE')
+
+        self.client.post(reverse('lembrete_disparar', args=[lem.pk]))
+        lem.refresh_from_db()
+        self.assertEqual(lem.status, 'ENVIADO')
+        self.assertIsNotNone(lem.enviado_em)
+
+    # 10. CRUD de Catálogo (Tag, Doença, Medicamento) e Financeiro
+    def test_crud_catalogo_e_financeiro(self):
+        self.client.login(username='admin_test', password='Password@1234')
+        self.client.post(reverse('tag_nova'), {'nome': 'Idoso', 'cor': 'blue'})
+        self.assertTrue(Tag.objects.filter(nome='Idoso').exists())
+
+        self.client.post(
+            reverse('doenca_nova'),
+            {'nome': 'Asma Brônquica', 'cid_10': 'J45', 'gravidade': 'CRONICA'},
+        )
+        self.assertTrue(Doenca.objects.filter(nome='Asma Brônquica').exists())
+
+        self.client.post(
+            reverse('medicamento_novo'),
+            {
+                'nome': 'Salbutamol',
+                'principio_ativo': 'Sulfato de Salbutamol',
+                'dosagem': '100mcg',
+                'forma_farmaceutica': 'SPRAY',
+            },
+        )
+        self.assertTrue(Medicamento.objects.filter(nome='Salbutamol').exists())
+
+        self.client.post(
+            reverse('financeiro_novo'),
+            {
+                'paciente': self.paciente.pk,
+                'descricao': 'Consulta Particular',
+                'tipo': 'RECEITA',
+                'valor': '250.00',
+                'forma_pagamento': 'PIX',
+                'status': 'PAGO',
+                'data_vencimento': date.today().isoformat(),
+            },
+        )
+        self.assertEqual(LancamentoFinanceiro.objects.filter(status='PAGO').count(), 1)
+
+    # 11. Endpoints AJAX para busca e criação rápida de condições, tags e medicamentos
+    def test_ajax_busca_e_criacao_catalogo(self):
+        self.client.login(username='medico_test', password='Password@1234')
+
+        resp = self.client.get(reverse('api_catalogo_buscar', args=['doencas']) + '?q=Hipert')
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(len(data['results']), 1)
+        self.assertIn('Hipertensão', data['results'][0]['label'])
+
+        resp_create = self.client.post(
+            reverse('api_catalogo_criar', args=['doencas']),
+            {'nome': 'Enxaqueca Crônica'},
+        )
+        self.assertEqual(resp_create.status_code, 201)
+        self.assertTrue(Doenca.objects.filter(nome='Enxaqueca Crônica').exists())
+
+        resp_med = self.client.post(
+            reverse('api_catalogo_criar', args=['medicamentos']),
+            {'nome': 'Dipirona 500mg'},
+        )
+        self.assertEqual(resp_med.status_code, 201)
+        self.assertTrue(Medicamento.objects.filter(nome='Dipirona 500mg').exists())
+

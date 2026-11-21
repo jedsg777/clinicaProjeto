@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Usuários e Auditoria LGPD — MedFlow{% endblock %}
+
+{% block content %}
+<div class="mf-page-header">
+  <div>
+    <h1 class="mf-page-title">Gestão de Usuários e Segurança (LGPD)</h1>
+    <p class="mf-page-subtitle">Controle de acesso baseado em perfis (RBAC) e trilha de auditoria de dados sensíveis.</p>
+  </div>
+  <a href="{% url 'usuario_novo' %}" class="mf-btn mf-btn-primary">+ Cadastrar Novo Usuário</a>
+</div>
+
+<div class="mf-grid-2-1">
+  <section class="mf-card">
+    <div class="mf-card-header"><h2 class="mf-card-title">Usuários Cadastrados ({{ usuarios|length }})</h2></div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Usuário / Nome</th>
+            <th>Cargo &amp; Especialidade</th>
+            <th>Status</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in usuarios %}
+          <tr>
+            <td>
+              <div class="mf-cell-title">{{ u.get_full_name|default:u.username }}</div>
+              <div class="mf-cell-sub">@{{ u.username }}{% if u.email %} &middot; {{ u.email }}{% endif %}</div>
+            </td>
+            <td>
+              <span class="mf-badge mf-badge-teal">{{ u.perfil.get_cargo_display }}</span>
+              {% if u.perfil.especialidade %}
+                <div class="mf-cell-sub">{{ u.perfil.especialidade }} {% if u.perfil.registro_conselho %}&middot; {{ u.perfil.registro_conselho }}{% endif %}</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span class="mf-badge mf-badge-green">Ativo</span>
+              {% else %}
+                <span class="mf-badge mf-badge-red">Inativo</span>
+              {% endif %}
+            </td>
+            <td><a href="{% url 'usuario_editar' u.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Editar</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mf-card">
+    <div class="mf-card-header"><h2 class="mf-card-title">Trilha de Auditoria (LGPD)</h2></div>
+    <div class="mf-card-body" style="max-height: 520px; overflow-y: auto;">
+      {% for log in logs %}
+        <div class="mf-timeline-item" style="margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px;">
+            <span class="mf-badge mf-badge-slate">{{ log.acao }}</span>
+            <span class="mf-cell-sub">{{ log.criado_em|date:"d/m/Y H:i" }}</span>
+          </div>
+          <div style="margin-top: 4px; font-size: 12.5px;">{{ log.detalhes }}</div>
+          <div class="mf-cell-sub">Usuário: {{ log.usuario.username|default:"Sistema" }}{% if log.ip %} &middot; IP: {{ log.ip }}{% endif %}</div>
+        </div>
+      {% empty %}
+        <div class="mf-empty">Nenhum evento de auditoria registrado ainda.</div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

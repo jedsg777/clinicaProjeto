@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Painel de Atendimento — MedFlow{% endblock %}
+
+{% block content %}
+<div class="mf-page-header">
+  <div>
+    <h1 class="mf-page-title">Painel de Atendimento</h1>
+    <p class="mf-page-subtitle">Visão geral da clínica, cronograma de consultas do dia e pacientes recentes.</p>
+  </div>
+  <div class="mf-header-actions">
+    <a href="{% url 'paciente_novo' %}" class="mf-btn mf-btn-outline">+ Cadastrar Paciente</a>
+    <a href="{% url 'agendamento_novo' %}" class="mf-btn mf-btn-primary">+ Novo Agendamento</a>
+  </div>
+</div>
+
+<!-- 4 Indicadores do Dia (Figura 1) -->
+<section class="mf-kpi-grid">
+  <div class="mf-kpi-card">
+    <span class="mf-kpi-icon teal" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </span>
+    <div>
+      <div class="mf-kpi-value">{{ total_pacientes }}</div>
+      <div class="mf-kpi-label">Pacientes Cadastrados</div>
+    </div>
+  </div>
+
+  <div class="mf-kpi-card">
+    <span class="mf-kpi-icon green" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </span>
+    <div>
+      <div class="mf-kpi-value">{{ total_consultas_hoje }}</div>
+      <div class="mf-kpi-label">Consultas Hoje</div>
+    </div>
+  </div>
+
+  <div class="mf-kpi-card">
+    <span class="mf-kpi-icon blue" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    </span>
+    <div>
+      <div class="mf-kpi-value">{{ total_confirmadas_hoje }}</div>
+      <div class="mf-kpi-label">Confirmadas Hoje</div>
+    </div>
+  </div>
+
+  <div class="mf-kpi-card">
+    <span class="mf-kpi-icon amber" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    </span>
+    <div>
+      <div class="mf-kpi-value">{{ total_lembretes_pendentes }}</div>
+      <div class="mf-kpi-label">Lembretes Pendentes</div>
+    </div>
+  </div>
+</section>
+
+<div class="mf-grid-2-1">
+  <!-- Cronograma de Hoje -->
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <h2 class="mf-card-title">Cronograma de Hoje ({{ hoje|date:"d/m/Y" }})</h2>
+      <a href="{% url 'agendamentos_lista' %}" style="font-size: 13px; font-weight: 600;">Ver Cronograma Completo &rarr;</a>
+    </div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Horário</th>
+            <th>Paciente</th>
+            <th>Sala</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ag in consultas_hoje %}
+          <tr>
+            <td><strong>{{ ag.data_hora|date:"H:i" }}</strong></td>
+            <td>
+              <div class="mf-cell-title">
+                <a href="{% url 'paciente_detalhe' ag.paciente.pk %}">{{ ag.paciente.nome_completo }}</a>
+              </div>
+              <div class="mf-cell-sub">
+                {{ ag.profissional.get_full_name|default:ag.profissional.username }} &middot; {{ ag.especialidade_motivo }}
+              </div>
+            </td>
+            <td>
+              {% if ag.sala %}
+                <span class="mf-badge mf-badge-teal">{{ ag.sala.nome }}</span>
+              {% else %}
+                <span class="mf-cell-sub">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if ag.status == 'CONFIRMADO' %}
+                <span class="mf-badge mf-badge-green">Confirmado</span>
+              {% elif ag.status == 'EM_ATENDIMENTO' %}
+                <span class="mf-badge mf-badge-purple">Em Atendimento</span>
+              {% elif ag.status == 'CONCLUIDO' %}
+                <span class="mf-badge mf-badge-slate">Concluído</span>
+              {% else %}
+                <span class="mf-badge mf-badge-amber">{{ ag.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="mf-actions-row">
+                <a href="{% url 'paciente_detalhe' ag.paciente.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Detalhes</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="mf-empty">Nenhuma consulta agendada para hoje.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Coluna Direita: Pacientes Recentes + Recursos Rápidos -->
+  <div class="mf-stack">
+    <section class="mf-card">
+      <div class="mf-card-header">
+        <h2 class="mf-card-title">Pacientes Recentes</h2>
+        <a href="{% url 'pacientes_lista' %}" style="font-size: 13px; font-weight: 600;">Ver Todos</a>
+      </div>
+      <div class="mf-card-body">
+        {% for p in pacientes_recentes %}
+        <div class="mf-patient-item">
+          <div>
+            <div class="mf-cell-title">
+              <a href="{% url 'paciente_detalhe' p.pk %}">{{ p.nome_completo }}</a>
+            </div>
+            <div class="mf-cell-sub">{{ p.telefone }}{% if p.email %} &middot; {{ p.email }}{% endif %}</div>
+            {% if p.tags.all or p.doencas.all %}
+            <div class="mf-tags-wrap" style="margin-top: 6px;">
+              {% for tag in p.tags.all %}
+                <span class="mf-badge mf-badge-{{ tag.cor }}">{{ tag.nome }}</span>
+              {% endfor %}
+              {% for doenca in p.doencas.all %}
+                <span class="mf-badge mf-badge-amber">{{ doenca.nome }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mf-actions-row">
+            <a href="{% url 'agendamento_novo' %}?paciente={{ p.pk }}" class="mf-btn mf-btn-primary mf-btn-sm">+ Agendar</a>
+            <a href="{% url 'paciente_detalhe' p.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Perfil</a>
+          </div>
+        </div>
+        {% empty %}
+        <div class="mf-empty">Nenhum paciente cadastrado ainda.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="mf-card-teal">
+      <h3 style="margin: 0 0 6px; font-size: 15px; color: var(--mf-primary);">Recursos Rápidos do MedFlow</h3>
+      <p style="margin: 0; font-size: 12.5px; color: var(--mf-text-secondary);">
+        Acesse os módulos integrados de lembretes, catálogo clínico (tags, doenças e medicamentos) e gestão operacional.
+      </p>
+      <div class="mf-quick-links">
+        <a href="{% url 'lembretes_lista' %}" class="mf-btn mf-btn-outline mf-btn-sm">Disparar Lembretes</a>
+        <a href="{% url 'catalogo_view' %}" class="mf-btn mf-btn-outline mf-btn-sm">Tags, Doenças &amp; Medicamentos</a>
+        <a href="{% url 'recursos_view' %}" class="mf-btn mf-btn-outline mf-btn-sm">Salas &amp; Equipamentos</a>
+        <a href="{% url 'financeiro_lista' %}" class="mf-btn mf-btn-outline mf-btn-sm">Faturamento</a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

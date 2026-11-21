@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Salas e Equipamentos — MedFlow{% endblock %}
+
+{% block content %}
+<div class="mf-page-header">
+  <div>
+    <h1 class="mf-page-title">Alocação de Salas e Equipamentos</h1>
+    <p class="mf-page-subtitle">Controle físico de salas clínicas e aparelhos médicos com bloqueio automático contra duplo agendamento.</p>
+  </div>
+  <div class="mf-header-actions">
+    <a href="{% url 'sala_nova' %}" class="mf-btn mf-btn-outline">+ Nova Sala</a>
+    <a href="{% url 'equipamento_novo' %}" class="mf-btn mf-btn-primary">+ Novo Equipamento</a>
+  </div>
+</div>
+
+<div class="mf-grid-1-1">
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <h2 class="mf-card-title">Salas da Clínica ({{ salas|length }})</h2>
+    </div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Sala</th>
+            <th>Tipo</th>
+            <th>Status</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in salas %}
+          <tr>
+            <td>
+              <div class="mf-cell-title">{{ s.nome }}</div>
+              <div class="mf-cell-sub">{{ s.localizacao|default:"Localização não informada" }}</div>
+            </td>
+            <td>{{ s.get_tipo_display }}</td>
+            <td>
+              {% if s.ativa %}
+                <span class="mf-badge mf-badge-green">Ativa</span>
+              {% else %}
+                <span class="mf-badge mf-badge-slate">Inativa</span>
+              {% endif %}
+            </td>
+            <td><a href="{% url 'sala_editar' s.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Editar</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="mf-empty">Nenhuma sala cadastrada.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <h2 class="mf-card-title">Equipamentos Médicos ({{ equipamentos|length }})</h2>
+    </div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Equipamento</th>
+            <th>Sala Padrão</th>
+            <th>Status</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for eq in equipamentos %}
+          <tr>
+            <td>
+              <div class="mf-cell-title">{{ eq.nome }}</div>
+              <div class="mf-cell-sub">{% if eq.codigo_patrimonio %}Patrimônio: {{ eq.codigo_patrimonio }}{% endif %}</div>
+            </td>
+            <td>{{ eq.sala_padrao.nome|default:"Móvel / Compartilhado" }}</td>
+            <td>
+              {% if eq.disponivel %}
+                <span class="mf-badge mf-badge-green">Disponível</span>
+              {% else %}
+                <span class="mf-badge mf-badge-red">Indisponível</span>
+              {% endif %}
+            </td>
+            <td><a href="{% url 'equipamento_editar' eq.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Editar</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="mf-empty">Nenhum equipamento cadastrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

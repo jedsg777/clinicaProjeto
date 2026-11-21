@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Gestão de Pacientes — MedFlow{% endblock %}
+
+{% block content %}
+<div class="mf-page-header">
+  <div>
+    <h1 class="mf-page-title">Gestão de Pacientes</h1>
+    <p class="mf-page-subtitle">Base de prontuários clínicos, cadastros de pacientes, tags, comorbidades e históricos médicos.</p>
+  </div>
+  <div class="mf-header-actions">
+    <a href="{% url 'catalogo_view' %}" class="mf-btn mf-btn-outline">Gerenciar Tags / Doenças</a>
+    <a href="{% url 'paciente_novo' %}" class="mf-btn mf-btn-primary">+ Novo Paciente</a>
+  </div>
+</div>
+
+<!-- Barra de Busca Clínica (Figura 2) -->
+<section class="mf-filter-bar">
+  <form method="get" action="{% url 'pacientes_lista' %}" class="mf-filter-form">
+    <input
+      type="text"
+      name="q"
+      value="{{ q }}"
+      class="mf-input"
+      style="flex: 2; min-width: 240px;"
+      placeholder="Buscar por nome, CPF, e-mail, telefone, tag (ex: Hipertenso) ou comorbidade..."
+    >
+    <select name="tag" class="mf-input" style="max-width: 190px;">
+      <option value="">Todas as tags</option>
+      {% for t in tags %}
+        <option value="{{ t.pk }}" {% if tag_selecionada == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.nome }}</option>
+      {% endfor %}
+    </select>
+    <select name="doenca" class="mf-input" style="max-width: 220px;">
+      <option value="">Todas as doenças</option>
+      {% for d in doencas %}
+        <option value="{{ d.pk }}" {% if doenca_selecionada == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.nome }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="mf-btn mf-btn-primary">Pesquisar</button>
+    {% if q or tag_selecionada or doenca_selecionada %}
+      <a href="{% url 'pacientes_lista' %}" class="mf-btn mf-btn-outline">Limpar</a>
+    {% endif %}
+  </form>
+</section>
+
+<!-- Tabela de Pacientes -->
+<section class="mf-card">
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Nome do Paciente</th>
+          <th>Contato &amp; CPF (LGPD)</th>
+          <th>Idade / Nascimento</th>
+          <th>Tags &amp; Doenças / Comorbidades</th>
+          <th>Consultas</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pacientes %}
+        <tr>
+          <td>
+            <div class="mf-cell-title">
+              <a href="{% url 'paciente_detalhe' p.pk %}">{{ p.nome_completo }}</a>
+            </div>
+            {% if p.descricao %}
+              <div class="mf-cell-sub">{{ p.descricao|truncatechars:72 }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <div><strong>{{ p.telefone }}</strong></div>
+            {% if p.email %}<div class="mf-cell-sub">{{ p.email }}</div>{% endif %}
+            <div class="mf-cell-sub">CPF: {{ p.cpf_mascarado }}</div>
+          </td>
+          <td>
+            <div><strong>{{ p.idade }} anos</strong></div>
+            <div class="mf-cell-sub">{{ p.data_nascimento|date:"d/m/Y" }}</div>
+          </td>
+          <td>
+            <div class="mf-tags-wrap">
+              {% for tag in p.tags.all %}
+                <span class="mf-badge mf-badge-{{ tag.cor }}">{{ tag.nome }}</span>
+              {% endfor %}
+              {% for doenca in p.doencas.all %}
+                <span class="mf-badge mf-badge-amber">{{ doenca.nome }}</span>
+              {% endfor %}
+              {% if not p.tags.all and not p.doencas.all %}
+                <span class="mf-cell-sub">Sem tags/comorbidades</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <span class="mf-badge mf-badge-green">{{ p.num_consultas }} consulta{{ p.num_consultas|pluralize:"s" }}</span>
+          </td>
+          <td>
+            <div class="mf-actions-row">
+              <a href="{% url 'agendamento_novo' %}?paciente={{ p.pk }}" class="mf-btn mf-btn-primary mf-btn-sm">+ Agendar</a>
+              <a href="{% url 'paciente_detalhe' p.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Perfil / PEP</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="mf-empty">Nenhum paciente encontrado com os critérios informados.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

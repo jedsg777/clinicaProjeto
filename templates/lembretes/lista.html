@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Central de Lembretes Automáticos — MedFlow{% endblock %}
+
+{% block content %}
+<div class="mf-page-header">
+  <div>
+    <h1 class="mf-page-title">Central de Lembretes Automáticos</h1>
+    <p class="mf-page-subtitle">Disparo inteligente de notificações preventivas para redução de faltas e confirmação de presença.</p>
+  </div>
+  <form method="post" action="{% url 'lembretes_gerar' %}" class="mf-inline-form">
+    {% csrf_token %}
+    <button type="submit" class="mf-btn mf-btn-primary">Gerar Lembretes para Próximos 7 Dias</button>
+  </form>
+</div>
+
+<!-- 3 KPIs (Figura 4) -->
+<section class="mf-kpi-grid-3">
+  <div class="mf-kpi-card">
+    <span class="mf-kpi-icon amber" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </span>
+    <div>
+      <div class="mf-kpi-value">{{ total_pendentes }}</div>
+      <div class="mf-kpi-label">Lembretes Aguardando Envio</div>
+    </div>
+  </div>
+  <div class="mf-kpi-card">
+    <span class="mf-kpi-icon green" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    </span>
+    <div>
+      <div class="mf-kpi-value">{{ total_enviados }}</div>
+      <div class="mf-kpi-label">Lembretes Enviados com Sucesso</div>
+    </div>
+  </div>
+  <div class="mf-kpi-card">
+    <span class="mf-kpi-icon teal" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </span>
+    <div>
+      <div class="mf-kpi-value" style="font-size: 16px;">WhatsApp / SMS / E-mail</div>
+      <div class="mf-kpi-label">Canais Multicanal Integrados</div>
+    </div>
+  </div>
+</section>
+
+<!-- Filtros -->
+<section class="mf-filter-bar">
+  <form method="get" class="mf-filter-form">
+    <select name="status" class="mf-input" style="max-width: 180px;">
+      <option value="">Todos os status</option>
+      {% for cod, label in status_choices %}
+        <option value="{{ cod }}" {% if status == cod %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="canal" class="mf-input" style="max-width: 180px;">
+      <option value="">Todos os canais</option>
+      {% for cod, label in canal_choices %}
+        <option value="{{ cod }}" {% if canal == cod %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="mf-btn mf-btn-outline">Filtrar</button>
+  </form>
+</section>
+
+<!-- Tabela de Lembretes -->
+<section class="mf-card">
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Paciente / Contato</th>
+          <th>Consulta Vinculada</th>
+          <th>Canal</th>
+          <th>Programado Para</th>
+          <th>Status</th>
+          <th>Mensagem</th>
+          <th>Ação</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lem in lembretes %}
+        <tr>
+          <td>
+            <div class="mf-cell-title">{{ lem.agendamento.paciente.nome_completo }}</div>
+            <div class="mf-cell-sub">{{ lem.agendamento.paciente.telefone }}</div>
+          </td>
+          <td>
+            <div class="mf-cell-title">{{ lem.agendamento.data_hora|date:"d/m/Y" }} às {{ lem.agendamento.data_hora|date:"H:i" }}</div>
+            <div class="mf-cell-sub">{{ lem.agendamento.profissional.get_full_name|default:lem.agendamento.profissional.username }} &middot; {{ lem.agendamento.especialidade_motivo }}</div>
+          </td>
+          <td>
+            {% if lem.canal == 'WHATSAPP' %}
+              <span class="mf-badge mf-badge-green">WhatsApp</span>
+            {% elif lem.canal == 'SMS' %}
+              <span class="mf-badge mf-badge-blue">SMS</span>
+            {% else %}
+              <span class="mf-badge mf-badge-purple">E-mail</span>
+            {% endif %}
+          </td>
+          <td>
+            <div>{{ lem.programado_para|date:"d/m/Y H:i" }}</div>
+            {% if lem.enviado_em %}
+              <div class="mf-cell-sub">Enviado em {{ lem.enviado_em|date:"d/m H:i" }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if lem.status == 'ENVIADO' %}
+              <span class="mf-badge mf-badge-green">Enviado</span>
+            {% elif lem.status == 'PENDENTE' %}
+              <span class="mf-badge mf-badge-amber">Pendente</span>
+            {% else %}
+              <span class="mf-badge mf-badge-red">Falha</span>
+            {% endif %}
+          </td>
+          <td style="max-width: 300px;">
+            <div class="mf-cell-sub">{{ lem.mensagem }}</div>
+          </td>
+          <td>
+            <form method="post" action="{% url 'lembrete_disparar' lem.pk %}" class="mf-inline-form">
+              {% csrf_token %}
+              {% if lem.status == 'ENVIADO' %}
+                <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm">Reenviar</button>
+              {% else %}
+                <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Disparar Agora</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="mf-empty">Nenhum lembrete registrado. Clique em "Gerar Lembretes para Próximos 7 Dias".</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
