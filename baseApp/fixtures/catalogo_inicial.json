@@ -1,0 +1,177 @@
+[
+{
+  "model": "baseApp.tag",
+  "pk": 1,
+  "fields": {
+    "nome": "Hipertenso",
+    "cor": "amber",
+    "descricao": "Paciente com acompanhamento de pressão arterial.",
+    "criado_em": "2026-11-21T03:00:05.402Z"
+  }
+},
+{
+  "model": "baseApp.tag",
+  "pk": 2,
+  "fields": {
+    "nome": "Diabético",
+    "cor": "red",
+    "descricao": "Controle glicêmico periódico.",
+    "criado_em": "2026-11-21T03:00:05.405Z"
+  }
+},
+{
+  "model": "baseApp.tag",
+  "pk": 3,
+  "fields": {
+    "nome": "Alérgico",
+    "cor": "purple",
+    "descricao": "Atenção redobrada antes de prescrições.",
+    "criado_em": "2026-11-21T03:00:05.410Z"
+  }
+},
+{
+  "model": "baseApp.tag",
+  "pk": 4,
+  "fields": {
+    "nome": "Prioritário",
+    "cor": "teal",
+    "descricao": "Atendimento prioritário conforme legislação.",
+    "criado_em": "2026-11-21T03:00:05.413Z"
+  }
+},
+{
+  "model": "baseApp.doenca",
+  "pk": 1,
+  "fields": {
+    "nome": "Hipertensão Arterial Sistêmica",
+    "cid_10": "I10",
+    "gravidade": "CRONICA",
+    "descricao": "",
+    "criado_em": "2026-11-21T03:00:05.418Z"
+  }
+},
+{
+  "model": "baseApp.doenca",
+  "pk": 2,
+  "fields": {
+    "nome": "Diabetes Mellitus Tipo 2",
+    "cid_10": "E11",
+    "gravidade": "CRONICA",
+    "descricao": "",
+    "criado_em": "2026-11-21T03:00:05.422Z"
+  }
+},
+{
+  "model": "baseApp.doenca",
+  "pk": 3,
+  "fields": {
+    "nome": "Rinite Alérgica Crônica",
+    "cid_10": "J30",
+    "gravidade": "MODERADA",
+    "descricao": "",
+    "criado_em": "2026-11-21T03:00:05.425Z"
+  }
+},
+{
+  "model": "baseApp.doenca",
+  "pk": 4,
+  "fields": {
+    "nome": "Tendinite Patelar Bilateral",
+    "cid_10": "M76.5",
+    "gravidade": "MODERADA",
+    "descricao": "",
+    "criado_em": "2026-11-21T03:00:05.429Z"
+  }
+},
+{
+  "model": "baseApp.medicamento",
+  "pk": 1,
+  "fields": {
+    "nome": "Losartana Potássica",
+    "principio_ativo": "Losartana",
+    "dosagem": "50mg",
+    "forma_farmaceutica": "COMPRIMIDO",
+    "contraindicacoes": "",
+    "descricao": "Anti-hipertensivo para controle de pressão arterial.",
+    "criado_em": "2026-11-21T03:00:05.432Z"
+  }
+},
+{
+  "model": "baseApp.medicamento",
+  "pk": 2,
+  "fields": {
+    "nome": "Cloridrato de Metformina",
+    "principio_ativo": "Metformina",
+    "dosagem": "850mg",
+    "forma_farmaceutica": "COMPRIMIDO",
+    "contraindicacoes": "",
+    "descricao": "Antidiabético oral de primeira linha.",
+    "criado_em": "2026-11-21T03:00:05.436Z"
+  }
+},
+{
+  "model": "baseApp.medicamento",
+  "pk": 3,
+  "fields": {
+    "nome": "Loratadina",
+    "principio_ativo": "Loratadina",
+    "dosagem": "10mg",
+    "forma_farmaceutica": "COMPRIMIDO",
+    "contraindicacoes": "",
+    "descricao": "Anti-histamínico para rinite alérgica.",
+    "criado_em": "2026-11-21T03:00:05.439Z"
+  }
+},
+{
+  "model": "baseApp.sala",
+  "pk": 1,
+  "fields": {
+    "nome": "Consultório 01",
+    "tipo": "CONSULTORIO",
+    "localizacao": "Térreo - Ala A",
+    "ativa": true
+  }
+},
+{
+  "model": "baseApp.sala",
+  "pk": 2,
+  "fields": {
+    "nome": "Consultório 02",
+    "tipo": "CONSULTORIO",
+    "localizacao": "Térreo - Ala B",
+    "ativa": true
+  }
+},
+{
+  "model": "baseApp.sala",
+  "pk": 3,
+  "fields": {
+    "nome": "Sala de Fisioterapia",
+    "tipo": "FISIOTERAPIA",
+    "localizacao": "1º Andar",
+    "ativa": true
+  }
+},
+{
+  "model": "baseApp.equipamento",
+  "pk": 1,
+  "fields": {
+    "nome": "Eletrocardiógrafo Digital",
+    "codigo_patrimonio": "MF-ECG-01",
+    "sala_padrao": 1,
+    "disponivel": true,
+    "observacoes": ""
+  }
+},
+{
+  "model": "baseApp.equipamento",
+  "pk": 2,
+  "fields": {
+    "nome": "Monitor MAPA 24h",
+    "codigo_patrimonio": "MF-MAPA-02",
+    "sala_padrao": 2,
+    "disponivel": true,
+    "observacoes": ""
+  }
+}
+]

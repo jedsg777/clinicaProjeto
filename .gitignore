@@ -1,6 +1,45 @@
+# Variáveis de ambiente e segredos
 .env
-venv/
-__pycache__/
-node_modules/
+.env.*
+!.env.example
+local_settings.py
+secrets.json
+*.pem
+*.key
+*.crt
+
+# Bancos de dados locais e backups (dados sensíveis / LGPD)
 db.sqlite3
+db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
+*.sqlite3
+*.db
+*.sql
+*.bak
+backups/
+
+# Logs e arquivos enviados por usuários
+*.log
+logs/
 media/
+
+# Ambiente virtual Python e caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Estáticos coletados e dependências front-end
+staticfiles/
+node_modules/
+
+# Arquivos de IDE e sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

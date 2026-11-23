@@ -40,12 +40,12 @@
         <div class="mf-nav-actions">
           <a href="{% url 'agendamento_novo' %}" class="mf-btn mf-btn-primary mf-btn-sm">+ Novo Agendamento</a>
           {% if user.is_authenticated %}
-            <span class="mf-user-pill">
+            <a href="{% url 'usuario_perfil' user.pk %}" class="mf-user-pill" title="Ver meu perfil e arquivos">
               <strong>{{ user.get_full_name|default:user.username }}</strong>
               {% if perfil_usuario %}
                 <span class="mf-user-role">{{ perfil_usuario.get_cargo_display }}</span>
               {% endif %}
-            </span>
+            </a>
             <form method="post" action="{% url 'logout' %}" class="mf-inline-form">
               {% csrf_token %}
               <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm">Sair</button>

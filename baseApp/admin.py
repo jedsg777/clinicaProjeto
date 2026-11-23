@@ -2,6 +2,8 @@ from django.contrib import admin
 
 from .models import (
     Agendamento,
+    AnexoPaciente,
+    AnexoUsuario,
     Doenca,
     Equipamento,
     LancamentoFinanceiro,
@@ -27,3 +29,5 @@ admin.site.register(RegistroProntuario)
 admin.site.register(Lembrete)
 admin.site.register(LancamentoFinanceiro)
 admin.site.register(LogAuditoria)
+admin.site.register(AnexoPaciente)
+admin.site.register(AnexoUsuario)

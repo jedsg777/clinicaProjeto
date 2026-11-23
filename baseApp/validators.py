@@ -1,5 +1,49 @@
+import os
 import re
 from django.core.exceptions import ValidationError
+
+EXTENSOES_PERMITIDAS = {'.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp'}
+TAMANHO_MAXIMO_ANEXO = 10 * 1024 * 1024  # 10 MB
+
+
+def validar_arquivo_pdf_ou_imagem(arquivo) -> None:
+    """Valida extensão, tamanho (<= 10 MB) e assinatura binária de PDFs e imagens."""
+    if not arquivo:
+        return
+
+    ext = os.path.splitext(arquivo.name or '')[1].lower()
+    if ext not in EXTENSOES_PERMITIDAS:
+        raise ValidationError(
+            'Formato não permitido. Envie apenas arquivos PDF ou imagens (PNG, JPG, JPEG, GIF, WEBP).'
+        )
+
+    if arquivo.size > TAMANHO_MAXIMO_ANEXO:
+        raise ValidationError('O arquivo excede o limite máximo de 10 MB.')
+
+    pos = arquivo.tell() if hasattr(arquivo, 'tell') else 0
+    try:
+        cabecalho = arquivo.read(16)
+    finally:
+        if hasattr(arquivo, 'seek'):
+            arquivo.seek(pos)
+
+    if ext == '.pdf':
+        valido = cabecalho.startswith(b'%PDF-')
+    elif ext == '.png':
+        valido = cabecalho.startswith(b'\x89PNG\r\n\x1a\n')
+    elif ext in ('.jpg', '.jpeg'):
+        valido = cabecalho.startswith(b'\xff\xd8\xff')
+    elif ext == '.gif':
+        valido = cabecalho.startswith((b'GIF87a', b'GIF89a'))
+    elif ext == '.webp':
+        valido = cabecalho.startswith(b'RIFF') and cabecalho[8:12] == b'WEBP'
+    else:
+        valido = False
+
+    if not valido:
+        raise ValidationError(
+            'O conteúdo do arquivo não corresponde a um PDF ou imagem válida.'
+        )
 
 
 def limpar_digitos(valor: str) -> str:

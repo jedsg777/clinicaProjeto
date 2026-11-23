@@ -6,13 +6,15 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db.models import Count, Q, Sum
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import (
     AgendamentoForm,
+    AnexoPacienteForm,
+    AnexoUsuarioForm,
     DoencaForm,
     EquipamentoForm,
     LancamentoFinanceiroForm,
@@ -28,6 +30,8 @@ from .forms import (
 )
 from .models import (
     Agendamento,
+    AnexoPaciente,
+    AnexoUsuario,
     Doenca,
     Equipamento,
     LancamentoFinanceiro,
@@ -194,8 +198,10 @@ def paciente_detalhe(request, pk):
     form_clinico = PacientePerfilClinicoForm(instance=paciente)
     form_prontuario = RegistroProntuarioForm() if perfil.pode_acessar_prontuario else None
     form_tag_rapida = TagForm()
+    form_anexo = AnexoPacienteForm()
 
     agendamentos = paciente.agendamentos.select_related('profissional', 'sala').order_by('-data_hora')
+    anexos = paciente.anexos.select_related('enviado_por').all()
     prontuarios = (
         paciente.prontuarios.select_related('profissional', 'agendamento')
         .prefetch_related('doencas_diagnosticadas', 'medicamentos_prescritos')
@@ -211,6 +217,8 @@ def paciente_detalhe(request, pk):
         'form_clinico': form_clinico,
         'form_prontuario': form_prontuario,
         'form_tag_rapida': form_tag_rapida,
+        'form_anexo': form_anexo,
+        'anexos': anexos,
         'agendamentos': agendamentos,
         'prontuarios': prontuarios,
     }
@@ -1007,4 +1015,171 @@ def api_catalogo_criar(request, tipo):
         {'item': _serializar_item_catalogo(tipo, obj), 'criado': criado},
         status=201 if criado else 200,
     )
+
+
+# ---------------------------------------------------------------------------
+# Anexos (PDFs e Imagens) — Perfis de Pacientes e de Usuários
+# ---------------------------------------------------------------------------
+
+def _servir_anexo(request, anexo):
+    if not anexo.arquivo:
+        raise Http404('Arquivo não encontrado.')
+    try:
+        fh = anexo.arquivo.open('rb')
+    except FileNotFoundError:
+        raise Http404('Arquivo não encontrado no servidor local.')
+
+    download = request.GET.get('download') == '1'
+    return FileResponse(
+        fh,
+        as_attachment=download,
+        filename=anexo.nome_arquivo,
+        content_type=anexo.content_type,
+    )
+
+
+@login_required
+@require_POST
+def paciente_anexo_criar(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    form = AnexoPacienteForm(request.POST, request.FILES)
+    if form.is_valid():
+        anexo = form.save(commit=False)
+        anexo.paciente = paciente
+        anexo.enviado_por = request.user
+        anexo.save()
+        registrar_auditoria(
+            request,
+            'ADICIONOU_ANEXO_PACIENTE',
+            f'Arquivo "{anexo.titulo}" ({anexo.nome_arquivo}) atribuído ao paciente {paciente.nome_completo}.',
+        )
+        messages.success(request, f'Arquivo "{anexo.titulo}" anexado ao perfil do paciente.')
+    else:
+        erros = '; '.join(
+            str(err) for field_errs in form.errors.values() for err in field_errs
+        )
+        messages.error(request, f'Não foi possível enviar o arquivo: {erros}')
+    return redirect('paciente_detalhe', pk=paciente.pk)
+
+
+@login_required
+def paciente_anexo_arquivo(request, anexo_id):
+    anexo = get_object_or_404(AnexoPaciente.objects.select_related('paciente'), pk=anexo_id)
+    return _servir_anexo(request, anexo)
+
+
+@login_required
+@require_POST
+def paciente_anexo_excluir(request, anexo_id):
+    anexo = get_object_or_404(AnexoPaciente.objects.select_related('paciente'), pk=anexo_id)
+    paciente_pk = anexo.paciente_id
+    titulo = anexo.titulo
+    if anexo.arquivo:
+        anexo.arquivo.delete(save=False)
+    anexo.delete()
+    registrar_auditoria(
+        request,
+        'EXCLUIU_ANEXO_PACIENTE',
+        f'Arquivo "{titulo}" removido do perfil do paciente #{paciente_pk}.',
+    )
+    messages.info(request, f'Arquivo "{titulo}" removido do perfil do paciente.')
+    return redirect('paciente_detalhe', pk=paciente_pk)
+
+
+def _pode_gerenciar_perfil_usuario(request_user, alvo_user):
+    perfil_req = obter_perfil(request_user)
+    return bool(perfil_req and (perfil_req.is_admin or request_user.pk == alvo_user.pk))
+
+
+@login_required
+def usuario_perfil(request, pk):
+    alvo = get_object_or_404(User, pk=pk)
+    if not _pode_gerenciar_perfil_usuario(request.user, alvo):
+        messages.error(
+            request,
+            'Acesso negado: você só pode visualizar ou gerenciar anexos do seu próprio perfil.',
+        )
+        return redirect('painel')
+
+    perfil_alvo = obter_perfil(alvo)
+    anexos = perfil_alvo.anexos.select_related('enviado_por').all()
+    foto_perfil = next((a for a in anexos if a.categoria == 'FOTO_PERFIL' and a.is_imagem), None)
+
+    return render(
+        request,
+        'usuarios/perfil.html',
+        {
+            'nav_ativo': 'usuarios' if obter_perfil(request.user).is_admin else 'painel',
+            'usuario_alvo': alvo,
+            'perfil_alvo': perfil_alvo,
+            'anexos': anexos,
+            'foto_perfil': foto_perfil,
+            'form_anexo': AnexoUsuarioForm(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def usuario_anexo_criar(request, pk):
+    alvo = get_object_or_404(User, pk=pk)
+    if not _pode_gerenciar_perfil_usuario(request.user, alvo):
+        messages.error(request, 'Acesso negado para enviar arquivos a este perfil.')
+        return redirect('painel')
+
+    perfil_alvo = obter_perfil(alvo)
+    form = AnexoUsuarioForm(request.POST, request.FILES)
+    if form.is_valid():
+        anexo = form.save(commit=False)
+        anexo.perfil = perfil_alvo
+        anexo.enviado_por = request.user
+        anexo.save()
+        registrar_auditoria(
+            request,
+            'ADICIONOU_ANEXO_USUARIO',
+            f'Arquivo "{anexo.titulo}" ({anexo.nome_arquivo}) atribuído ao perfil de {alvo.username}.',
+        )
+        messages.success(request, f'Arquivo "{anexo.titulo}" adicionado ao perfil de {alvo.get_full_name() or alvo.username}.')
+    else:
+        erros = '; '.join(
+            str(err) for field_errs in form.errors.values() for err in field_errs
+        )
+        messages.error(request, f'Não foi possível enviar o arquivo: {erros}')
+    return redirect('usuario_perfil', pk=alvo.pk)
+
+
+@login_required
+def usuario_anexo_arquivo(request, anexo_id):
+    anexo = get_object_or_404(
+        AnexoUsuario.objects.select_related('perfil', 'perfil__user'), pk=anexo_id
+    )
+    if not _pode_gerenciar_perfil_usuario(request.user, anexo.perfil.user):
+        messages.error(request, 'Acesso negado a este arquivo.')
+        return redirect('painel')
+    return _servir_anexo(request, anexo)
+
+
+@login_required
+@require_POST
+def usuario_anexo_excluir(request, anexo_id):
+    anexo = get_object_or_404(
+        AnexoUsuario.objects.select_related('perfil', 'perfil__user'), pk=anexo_id
+    )
+    alvo = anexo.perfil.user
+    if not _pode_gerenciar_perfil_usuario(request.user, alvo):
+        messages.error(request, 'Acesso negado para excluir este arquivo.')
+        return redirect('painel')
+
+    titulo = anexo.titulo
+    if anexo.arquivo:
+        anexo.arquivo.delete(save=False)
+    anexo.delete()
+    registrar_auditoria(
+        request,
+        'EXCLUIU_ANEXO_USUARIO',
+        f'Arquivo "{titulo}" removido do perfil de {alvo.username}.',
+    )
+    messages.info(request, f'Arquivo "{titulo}" removido do perfil.')
+    return redirect('usuario_perfil', pk=alvo.pk)
+
 

@@ -1,11 +1,18 @@
 from datetime import date, timedelta
+import mimetypes
+import os
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
-from .validators import formatar_cpf, mascarar_cpf, validar_cpf
+from .validators import (
+    formatar_cpf,
+    mascarar_cpf,
+    validar_arquivo_pdf_ou_imagem,
+    validar_cpf,
+)
 
 
 class PerfilUsuario(models.Model):
@@ -570,3 +577,119 @@ class LogAuditoria(models.Model):
 
     def __str__(self):
         return f'{self.acao} - {self.usuario}'
+
+
+class AnexoBase(models.Model):
+    titulo = models.CharField(max_length=150, verbose_name='Título do Arquivo')
+    descricao = models.TextField(blank=True, verbose_name='Descrição / Observações')
+    enviado_por = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name='Enviado Por',
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        abstract = True
+        ordering = ['-criado_em']
+
+    @property
+    def nome_arquivo(self):
+        return os.path.basename(self.arquivo.name) if self.arquivo else ''
+
+    @property
+    def extensao(self):
+        return os.path.splitext(self.nome_arquivo)[1].lower()
+
+    @property
+    def is_pdf(self):
+        return self.extensao == '.pdf'
+
+    @property
+    def is_imagem(self):
+        return self.extensao in {'.png', '.jpg', '.jpeg', '.gif', '.webp'}
+
+    @property
+    def content_type(self):
+        tipo, _ = mimetypes.guess_type(self.nome_arquivo)
+        if tipo:
+            return tipo
+        return 'application/pdf' if self.is_pdf else 'application/octet-stream'
+
+    @property
+    def tamanho_formatado(self):
+        try:
+            tamanho = self.arquivo.size
+        except (OSError, ValueError):
+            return '—'
+        if tamanho < 1024:
+            return f'{tamanho} B'
+        if tamanho < 1024 * 1024:
+            return f'{tamanho / 1024:.1f} KB'
+        return f'{tamanho / (1024 * 1024):.2f} MB'
+
+
+class AnexoPaciente(AnexoBase):
+    CATEGORIA_CHOICES = [
+        ('EXAME', 'Exame / Laudo'),
+        ('RECEITA', 'Receita / Prescrição'),
+        ('IMAGEM_CLINICA', 'Imagem Clínica'),
+        ('DOCUMENTO', 'Documento Pessoal'),
+        ('OUTRO', 'Outro'),
+    ]
+
+    paciente = models.ForeignKey(
+        Paciente, on_delete=models.CASCADE, related_name='anexos', verbose_name='Paciente'
+    )
+    categoria = models.CharField(
+        max_length=20, choices=CATEGORIA_CHOICES, default='EXAME', verbose_name='Categoria'
+    )
+    arquivo = models.FileField(
+        upload_to='anexos/pacientes/%Y/%m/',
+        validators=[validar_arquivo_pdf_ou_imagem],
+        verbose_name='Arquivo (PDF ou Imagem)',
+    )
+
+    class Meta:
+        verbose_name = 'Anexo do Paciente'
+        verbose_name_plural = 'Anexos dos Pacientes'
+        ordering = ['-criado_em']
+
+    def __str__(self):
+        return f'{self.titulo} ({self.paciente.nome_completo})'
+
+
+class AnexoUsuario(AnexoBase):
+    CATEGORIA_CHOICES = [
+        ('FOTO_PERFIL', 'Foto de Perfil'),
+        ('REGISTRO_CONSELHO', 'Registro Profissional (CRM/CREFITO)'),
+        ('CERTIFICADO', 'Certificado / Diploma'),
+        ('DOCUMENTO', 'Documento'),
+        ('OUTRO', 'Outro'),
+    ]
+
+    perfil = models.ForeignKey(
+        PerfilUsuario,
+        on_delete=models.CASCADE,
+        related_name='anexos',
+        verbose_name='Perfil do Usuário',
+    )
+    categoria = models.CharField(
+        max_length=20, choices=CATEGORIA_CHOICES, default='DOCUMENTO', verbose_name='Categoria'
+    )
+    arquivo = models.FileField(
+        upload_to='anexos/usuarios/%Y/%m/',
+        validators=[validar_arquivo_pdf_ou_imagem],
+        verbose_name='Arquivo (PDF ou Imagem)',
+    )
+
+    class Meta:
+        verbose_name = 'Anexo do Perfil de Usuário'
+        verbose_name_plural = 'Anexos dos Perfis de Usuários'
+        ordering = ['-criado_em']
+
+    def __str__(self):
+        return f'{self.titulo} ({self.perfil.user.username})'
+

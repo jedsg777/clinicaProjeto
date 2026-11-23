@@ -5,6 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 
 from .models import (
     Agendamento,
+    AnexoPaciente,
+    AnexoUsuario,
     Doenca,
     Equipamento,
     LancamentoFinanceiro,
@@ -415,3 +417,38 @@ class LancamentoFinanceiroForm(MaterialFormMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['data_vencimento'].input_formats = ['%Y-%m-%d', '%d/%m/%Y']
         self.fields['paciente'].required = False
+
+
+class AnexoPacienteForm(MaterialFormMixin, forms.ModelForm):
+    class Meta:
+        model = AnexoPaciente
+        fields = ['titulo', 'categoria', 'arquivo', 'descricao']
+        widgets = {
+            'titulo': forms.TextInput(
+                attrs={'placeholder': 'Ex: Hemograma Completo, Raio-X Tórax, Receita...'}
+            ),
+            'arquivo': forms.ClearableFileInput(
+                attrs={'accept': '.pdf,image/png,image/jpeg,image/webp,image/gif'}
+            ),
+            'descricao': forms.Textarea(
+                attrs={'rows': 2, 'placeholder': 'Observações opcionais sobre o documento...'}
+            ),
+        }
+
+
+class AnexoUsuarioForm(MaterialFormMixin, forms.ModelForm):
+    class Meta:
+        model = AnexoUsuario
+        fields = ['titulo', 'categoria', 'arquivo', 'descricao']
+        widgets = {
+            'titulo': forms.TextInput(
+                attrs={'placeholder': 'Ex: Foto de Perfil, Cópia CRM, Certificado...'}
+            ),
+            'arquivo': forms.ClearableFileInput(
+                attrs={'accept': '.pdf,image/png,image/jpeg,image/webp,image/gif'}
+            ),
+            'descricao': forms.Textarea(
+                attrs={'rows': 2, 'placeholder': 'Observações opcionais sobre o arquivo...'}
+            ),
+        }
+

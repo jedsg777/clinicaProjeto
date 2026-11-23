@@ -1,14 +1,18 @@
 from datetime import date, timedelta
 from decimal import Decimal
+import tempfile
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.test import Client, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .models import (
     Agendamento,
+    AnexoPaciente,
+    AnexoUsuario,
     Doenca,
     Equipamento,
     LancamentoFinanceiro,
@@ -323,4 +327,148 @@ class MedFlowTests(TestCase):
         )
         self.assertEqual(resp_med.status_code, 201)
         self.assertTrue(Medicamento.objects.filter(nome='Dipirona 500mg').exists())
+
+
+class MedFlowFixturesTest(TestCase):
+    fixtures = ['catalogo_inicial.json', 'dados_demonstracao.json']
+
+    def test_fixtures_carregam_corretamente(self):
+        self.assertGreaterEqual(Tag.objects.count(), 4)
+        self.assertGreaterEqual(Doenca.objects.count(), 4)
+        self.assertGreaterEqual(Medicamento.objects.count(), 3)
+        self.assertGreaterEqual(Sala.objects.count(), 3)
+        self.assertGreaterEqual(Equipamento.objects.count(), 2)
+        self.assertGreaterEqual(User.objects.count(), 4)
+        self.assertGreaterEqual(Paciente.objects.count(), 4)
+        self.assertGreaterEqual(Agendamento.objects.count(), 3)
+        self.assertGreaterEqual(RegistroProntuario.objects.count(), 1)
+        self.assertGreaterEqual(Lembrete.objects.count(), 3)
+        self.assertGreaterEqual(LancamentoFinanceiro.objects.count(), 2)
+
+
+class MedFlowAnexosTest(TestCase):
+    PDF_VALIDO = b'%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n'
+    PNG_VALIDO = (
+        b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01'
+        b'\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc`\x00\x00'
+        b'\x00\x02\x00\x01\xe2!\xbc3\x00\x00\x00\x00IEND\xaeB`\x82'
+    )
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='admin_anexo',
+            password='Password@1234',
+            first_name='Admin',
+            is_staff=True,
+            is_superuser=True,
+        )
+        PerfilUsuario.objects.create(user=self.admin, cargo='ADMIN')
+
+        self.medico = User.objects.create_user(
+            username='medico_anexo',
+            password='Password@1234',
+            first_name='Dra. Clara',
+        )
+        PerfilUsuario.objects.create(user=self.medico, cargo='MEDICO')
+
+        self.recepcao = User.objects.create_user(
+            username='recep_anexo',
+            password='Password@1234',
+            first_name='Pedro',
+        )
+        PerfilUsuario.objects.create(user=self.recepcao, cargo='RECEPCIONISTA')
+
+        self.paciente = Paciente.objects.create(
+            nome_completo='Paciente Anexos',
+            cpf='52998224725',
+            data_nascimento=date(1990, 3, 10),
+            telefone='(84) 99999-2222',
+        )
+
+    def test_upload_visualizacao_e_exclusao_anexo_paciente(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with override_settings(MEDIA_ROOT=tmpdir):
+                self.client.login(username='medico_anexo', password='Password@1234')
+
+                # Upload PDF válido
+                pdf_file = SimpleUploadedFile('exame.pdf', self.PDF_VALIDO, content_type='application/pdf')
+                resp = self.client.post(
+                    reverse('paciente_anexo_criar', args=[self.paciente.pk]),
+                    {'titulo': 'Exame Sangue', 'categoria': 'EXAME', 'arquivo': pdf_file},
+                )
+                self.assertEqual(resp.status_code, 302)
+                self.assertEqual(AnexoPaciente.objects.count(), 1)
+
+                # Upload PNG válido
+                png_file = SimpleUploadedFile('lesao.png', self.PNG_VALIDO, content_type='image/png')
+                self.client.post(
+                    reverse('paciente_anexo_criar', args=[self.paciente.pk]),
+                    {'titulo': 'Foto Clínica', 'categoria': 'IMAGEM_CLINICA', 'arquivo': png_file},
+                )
+                self.assertEqual(AnexoPaciente.objects.count(), 2)
+
+                # Rejeita arquivo malicioso ou disfarçado
+                fake_pdf = SimpleUploadedFile('malicioso.pdf', b'<html>alert(1)</html>', content_type='application/pdf')
+                self.client.post(
+                    reverse('paciente_anexo_criar', args=[self.paciente.pk]),
+                    {'titulo': 'Falso PDF', 'categoria': 'EXAME', 'arquivo': fake_pdf},
+                )
+                self.assertEqual(AnexoPaciente.objects.count(), 2)
+
+                anexo = AnexoPaciente.objects.first()
+
+                # Usuário autenticado consegue abrir o arquivo
+                resp_file = self.client.get(reverse('paciente_anexo_arquivo', args=[anexo.pk]))
+                self.assertEqual(resp_file.status_code, 200)
+                resp_file.close()
+
+                # Exclusão funciona e limpa o banco
+                resp_del = self.client.post(reverse('paciente_anexo_excluir', args=[anexo.pk]))
+                self.assertEqual(resp_del.status_code, 302)
+                self.assertEqual(AnexoPaciente.objects.count(), 1)
+
+                # Usuário anônimo é redirecionado para login ao tentar baixar
+                restante = AnexoPaciente.objects.first()
+                self.client.logout()
+                resp_anon = self.client.get(reverse('paciente_anexo_arquivo', args=[restante.pk]))
+                self.assertEqual(resp_anon.status_code, 302)
+                self.assertIn('/entrar/', resp_anon.url)
+
+    def test_upload_e_autorizacao_anexo_perfil_usuario(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with override_settings(MEDIA_ROOT=tmpdir):
+                self.client.login(username='medico_anexo', password='Password@1234')
+
+                # Usuário pode adicionar imagem e PDF ao próprio perfil
+                img = SimpleUploadedFile('avatar.png', self.PNG_VALIDO, content_type='image/png')
+                resp = self.client.post(
+                    reverse('usuario_anexo_criar', args=[self.medico.pk]),
+                    {'titulo': 'Foto Oficial', 'categoria': 'FOTO_PERFIL', 'arquivo': img},
+                )
+                self.assertEqual(resp.status_code, 302)
+                self.assertEqual(AnexoUsuario.objects.count(), 1)
+
+                anexo = AnexoUsuario.objects.first()
+
+                # Outro usuário não-admin não pode visualizar nem excluir o arquivo do médico
+                self.client.login(username='recep_anexo', password='Password@1234')
+                resp_negado = self.client.get(reverse('usuario_anexo_arquivo', args=[anexo.pk]))
+                self.assertEqual(resp_negado.status_code, 302)
+                self.assertEqual(resp_negado.url, reverse('painel'))
+
+                resp_del_negado = self.client.post(reverse('usuario_anexo_excluir', args=[anexo.pk]))
+                self.assertEqual(resp_del_negado.status_code, 302)
+                self.assertEqual(AnexoUsuario.objects.count(), 1)
+
+                # Admin pode visualizar e excluir
+                self.client.login(username='admin_anexo', password='Password@1234')
+                resp_admin = self.client.get(reverse('usuario_anexo_arquivo', args=[anexo.pk]))
+                self.assertEqual(resp_admin.status_code, 200)
+                resp_admin.close()
+
+                resp_admin_del = self.client.post(reverse('usuario_anexo_excluir', args=[anexo.pk]))
+                self.assertEqual(resp_admin_del.status_code, 302)
+                self.assertEqual(AnexoUsuario.objects.count(), 0)
+
+
 

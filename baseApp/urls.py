@@ -35,6 +35,21 @@ urlpatterns = [
         views.prontuario_criar,
         name='prontuario_criar',
     ),
+    path(
+        'pacientes/<int:pk>/anexos/novo/',
+        views.paciente_anexo_criar,
+        name='paciente_anexo_criar',
+    ),
+    path(
+        'pacientes/anexos/<int:anexo_id>/arquivo/',
+        views.paciente_anexo_arquivo,
+        name='paciente_anexo_arquivo',
+    ),
+    path(
+        'pacientes/anexos/<int:anexo_id>/excluir/',
+        views.paciente_anexo_excluir,
+        name='paciente_anexo_excluir',
+    ),
 
     # Cronograma de Agendamentos
     path('agendamentos/', views.agendamentos_lista, name='agendamentos_lista'),
@@ -87,6 +102,22 @@ urlpatterns = [
     path('usuarios/', views.usuarios_lista, name='usuarios_lista'),
     path('usuarios/novo/', views.usuario_novo, name='usuario_novo'),
     path('usuarios/<int:pk>/editar/', views.usuario_editar, name='usuario_editar'),
+    path('usuarios/<int:pk>/perfil/', views.usuario_perfil, name='usuario_perfil'),
+    path(
+        'usuarios/<int:pk>/anexos/novo/',
+        views.usuario_anexo_criar,
+        name='usuario_anexo_criar',
+    ),
+    path(
+        'usuarios/anexos/<int:anexo_id>/arquivo/',
+        views.usuario_anexo_arquivo,
+        name='usuario_anexo_arquivo',
+    ),
+    path(
+        'usuarios/anexos/<int:anexo_id>/excluir/',
+        views.usuario_anexo_excluir,
+        name='usuario_anexo_excluir',
+    ),
 
     # API AJAX (busca e criação rápida para listas pesquisáveis)
     path('api/catalogo/<str:tipo>/', views.api_catalogo_buscar, name='api_catalogo_buscar'),

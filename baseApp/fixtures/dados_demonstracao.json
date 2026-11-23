@@ -1,0 +1,376 @@
+[
+{
+  "model": "auth.user",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$a7s0tBsF2CAJ36BlIkxpoa$31EXGQvkUYdw+z6zMuCzNwv6Id1tnDJ93mGW752z3V0=",
+    "last_login": "2026-11-21T19:11:03.281Z",
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "Gestor",
+    "last_name": "MedFlow",
+    "email": "admin@medflow.local",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-11-21T03:00:02.683Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$tgZmNqg6UGPLuC1mQohShy$pdNOU28l8bRZYssYEJ6MRs0aGM31QXR/cZTo8hOw22E=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "dra.juliana",
+    "first_name": "Dra. Juliana",
+    "last_name": "Costa",
+    "email": "juliana.costa@medflow.local",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-11-21T03:00:03.398Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$HvvkPHgVSJaW8AMtMkBUgD$zWRAf5tfaxMxMm5q5bCN6EPXFqibh38K5qO/RBbQfuw=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "dr.renato",
+    "first_name": "Dr. Renato",
+    "last_name": "Silva",
+    "email": "renato.silva@medflow.local",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-11-21T03:00:04.058Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 4,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$9LmfQQzG48wzagdl5M1DLT$nzjoq1mymCLiwbKTINFUYhrodUN4HP+B6QudQVcS4Rw=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "recepcao",
+    "first_name": "Camila",
+    "last_name": "Recepção",
+    "email": "recepcao@medflow.local",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-11-21T03:00:04.720Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "baseApp.perfilusuario",
+  "pk": 1,
+  "fields": {
+    "user": 1,
+    "cargo": "ADMIN",
+    "especialidade": "Gestão Clínica",
+    "registro_conselho": "",
+    "telefone": "",
+    "criado_em": "2026-11-21T03:00:03.394Z"
+  }
+},
+{
+  "model": "baseApp.perfilusuario",
+  "pk": 2,
+  "fields": {
+    "user": 2,
+    "cargo": "MEDICO",
+    "especialidade": "Cardiologia",
+    "registro_conselho": "CRM/RN 4512",
+    "telefone": "(84) 99100-1001",
+    "criado_em": "2026-11-21T03:00:04.054Z"
+  }
+},
+{
+  "model": "baseApp.perfilusuario",
+  "pk": 3,
+  "fields": {
+    "user": 3,
+    "cargo": "MEDICO",
+    "especialidade": "Endocrinologia",
+    "registro_conselho": "CRM/RN 5820",
+    "telefone": "(84) 99100-1002",
+    "criado_em": "2026-11-21T03:00:04.716Z"
+  }
+},
+{
+  "model": "baseApp.perfilusuario",
+  "pk": 4,
+  "fields": {
+    "user": 4,
+    "cargo": "RECEPCIONISTA",
+    "especialidade": "",
+    "registro_conselho": "",
+    "telefone": "(84) 99100-1003",
+    "criado_em": "2026-11-21T03:00:05.397Z"
+  }
+},
+{
+  "model": "baseApp.paciente",
+  "pk": 1,
+  "fields": {
+    "nome_completo": "Ana Beatriz Ferreira",
+    "cpf": "529.982.247-25",
+    "data_nascimento": "1988-04-15",
+    "telefone": "(84) 98765-4321",
+    "email": "ana.ferreira@exemplo.com",
+    "endereco": "",
+    "convenio": "Particular",
+    "tipo_sanguineo": "O+",
+    "alergias": "",
+    "descricao": "Paciente executiva corporativa, realiza acompanhamento cardiológico regular e controle pressórico.",
+    "ativo": true,
+    "criado_em": "2026-11-21T03:00:05.461Z",
+    "atualizado_em": "2026-11-21T03:00:05.461Z",
+    "tags": [
+      1
+    ],
+    "doencas": [
+      1
+    ],
+    "medicamentos_continuos": [
+      1
+    ]
+  }
+},
+{
+  "model": "baseApp.paciente",
+  "pk": 2,
+  "fields": {
+    "nome_completo": "Carlos Eduardo Rocha",
+    "cpf": "111.444.777-35",
+    "data_nascimento": "1962-10-05",
+    "telefone": "(84) 99876-5432",
+    "email": "carlos.rocha@exemplo.com",
+    "endereco": "",
+    "convenio": "Unimed",
+    "tipo_sanguineo": "A+",
+    "alergias": "",
+    "descricao": "Aposentado, acompanhamento semestral de glicemia e avaliação endocrinológica.",
+    "ativo": true,
+    "criado_em": "2026-11-21T03:00:05.477Z",
+    "atualizado_em": "2026-11-21T03:00:05.477Z",
+    "tags": [
+      2,
+      4
+    ],
+    "doencas": [
+      2
+    ],
+    "medicamentos_continuos": [
+      2
+    ]
+  }
+},
+{
+  "model": "baseApp.paciente",
+  "pk": 3,
+  "fields": {
+    "nome_completo": "Mariana Santos Albuquerque",
+    "cpf": "390.533.447-05",
+    "data_nascimento": "1997-08-09",
+    "telefone": "(84) 97654-3210",
+    "email": "mariana.santos@exemplo.com",
+    "endereco": "",
+    "convenio": "Particular",
+    "tipo_sanguineo": "B+",
+    "alergias": "Dipirona e poeira doméstica",
+    "descricao": "Estudante universitária de arquitetura, crises sazonais de rinite alérgica.",
+    "ativo": true,
+    "criado_em": "2026-11-21T03:00:05.491Z",
+    "atualizado_em": "2026-11-21T03:00:05.491Z",
+    "tags": [
+      3
+    ],
+    "doencas": [
+      3
+    ],
+    "medicamentos_continuos": [
+      3
+    ]
+  }
+},
+{
+  "model": "baseApp.paciente",
+  "pk": 4,
+  "fields": {
+    "nome_completo": "Rodrigo Mendes de Oliveira",
+    "cpf": "714.287.938-60",
+    "data_nascimento": "1993-02-12",
+    "telefone": "(84) 96123-4567",
+    "email": "rodrigo.mendes@exemplo.com",
+    "endereco": "",
+    "convenio": "Particular",
+    "tipo_sanguineo": "AB+",
+    "alergias": "",
+    "descricao": "Praticante regular de corrida de rua em reabilitação fisioterapêutica.",
+    "ativo": true,
+    "criado_em": "2026-11-21T03:00:05.504Z",
+    "atualizado_em": "2026-11-21T03:00:05.504Z",
+    "tags": [],
+    "doencas": [
+      4
+    ],
+    "medicamentos_continuos": []
+  }
+},
+{
+  "model": "baseApp.agendamento",
+  "pk": 1,
+  "fields": {
+    "paciente": 2,
+    "profissional": 3,
+    "especialidade_motivo": "Endocrinologia — Acompanhamento Glicêmico",
+    "sala": 1,
+    "equipamento": 1,
+    "data_hora": "2026-11-21T17:30:00Z",
+    "duracao_minutos": 30,
+    "status": "CONFIRMADO",
+    "observacoes_queixas": "Trazer exames laboratoriais recentes (HbA1c).",
+    "valor": "220.00",
+    "criado_por": 4,
+    "criado_em": "2026-11-21T03:00:05.528Z"
+  }
+},
+{
+  "model": "baseApp.agendamento",
+  "pk": 2,
+  "fields": {
+    "paciente": 1,
+    "profissional": 2,
+    "especialidade_motivo": "Cardiologia — Avaliação de Monitoramento Pressórico",
+    "sala": 2,
+    "equipamento": 2,
+    "data_hora": "2026-11-21T19:00:00Z",
+    "duracao_minutos": 30,
+    "status": "CONFIRMADO",
+    "observacoes_queixas": "Paciente trouxe mapa de pressão arterial semanal.",
+    "valor": "200.00",
+    "criado_por": 4,
+    "criado_em": "2026-11-21T03:00:05.534Z"
+  }
+},
+{
+  "model": "baseApp.agendamento",
+  "pk": 3,
+  "fields": {
+    "paciente": 3,
+    "profissional": 2,
+    "especialidade_motivo": "Clínica Geral — Crise Alérgica",
+    "sala": 2,
+    "equipamento": null,
+    "data_hora": "2026-11-22T14:30:00Z",
+    "duracao_minutos": 30,
+    "status": "AGENDADO",
+    "observacoes_queixas": "Congestão nasal persistente há 5 dias.",
+    "valor": "180.00",
+    "criado_por": 4,
+    "criado_em": "2026-11-21T03:00:05.540Z"
+  }
+},
+{
+  "model": "baseApp.registroprontuario",
+  "pk": 1,
+  "fields": {
+    "paciente": 1,
+    "agendamento": 2,
+    "profissional": 2,
+    "tipo": "ANAMNESE",
+    "queixa_principal": "Acompanhamento de Hipertensão Arterial Sistêmica",
+    "anamnese_descricao": "Paciente em bom estado geral, PA controlada em 125x80 mmHg com uso regular de Losartana.",
+    "conduta_observacoes": "Manter atividade física moderada e retorno em 90 dias.",
+    "posologia_prescricao": "Losartana Potássica 50mg — 1 comprimido via oral pela manhã.",
+    "criado_em": "2026-11-21T03:00:05.559Z",
+    "doencas_diagnosticadas": [
+      1
+    ],
+    "medicamentos_prescritos": [
+      1
+    ]
+  }
+},
+{
+  "model": "baseApp.lembrete",
+  "pk": 1,
+  "fields": {
+    "agendamento": 2,
+    "canal": "WHATSAPP",
+    "programado_para": "2026-11-21T17:00:00Z",
+    "enviado_em": "2026-11-21T03:00:05.543Z",
+    "status": "ENVIADO",
+    "mensagem": "Olá Ana Beatriz Ferreira, confirmamos sua consulta com Dra. Juliana Costa na sala Consultório 02."
+  }
+},
+{
+  "model": "baseApp.lembrete",
+  "pk": 2,
+  "fields": {
+    "agendamento": 1,
+    "canal": "SMS",
+    "programado_para": "2026-11-21T15:30:00Z",
+    "enviado_em": null,
+    "status": "PENDENTE",
+    "mensagem": "Lembrete MedFlow: Sua consulta presencial com Dr. Renato Silva está agendada para hoje às 14:30."
+  }
+},
+{
+  "model": "baseApp.lembrete",
+  "pk": 3,
+  "fields": {
+    "agendamento": 3,
+    "canal": "WHATSAPP",
+    "programado_para": "2026-11-22T12:30:00Z",
+    "enviado_em": null,
+    "status": "PENDENTE",
+    "mensagem": "Olá Mariana Santos Albuquerque, sua consulta com Dra. Juliana Costa será amanhã."
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 1,
+  "fields": {
+    "agendamento": 1,
+    "paciente": 2,
+    "descricao": "Consulta Endocrinologia - Carlos Eduardo Rocha",
+    "tipo": "RECEITA",
+    "valor": "220.00",
+    "forma_pagamento": "PIX",
+    "status": "PAGO",
+    "data_vencimento": "2026-11-21",
+    "data_pagamento": "2026-11-21",
+    "registrado_por": 4,
+    "criado_em": "2026-11-21T03:00:05.579Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 2,
+  "fields": {
+    "agendamento": 2,
+    "paciente": 1,
+    "descricao": "Consulta Cardiologia - Ana Beatriz Ferreira",
+    "tipo": "RECEITA",
+    "valor": "200.00",
+    "forma_pagamento": "CARTAO_CREDITO",
+    "status": "PENDENTE",
+    "data_vencimento": "2026-11-21",
+    "data_pagamento": null,
+    "registrado_por": 4,
+    "criado_em": "2026-11-21T03:00:05.585Z"
+  }
+}
+]
