@@ -96,7 +96,9 @@ urlpatterns = [
     # Financeiro
     path('financeiro/', views.financeiro_lista, name='financeiro_lista'),
     path('financeiro/novo/', views.financeiro_novo, name='financeiro_novo'),
+    path('financeiro/<int:pk>/editar/', views.financeiro_editar, name='financeiro_editar'),
     path('financeiro/<int:pk>/status/', views.financeiro_status, name='financeiro_status'),
+    path('financeiro/exportar-csv/', views.financeiro_exportar_csv, name='financeiro_exportar_csv'),
 
     # Gestão de Usuários e Segurança LGPD (Admin)
     path('usuarios/', views.usuarios_lista, name='usuarios_lista'),

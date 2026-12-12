@@ -1,15 +1,21 @@
-from datetime import date, timedelta
+import csv
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db.models import Count, Q, Sum
-from django.http import FileResponse, Http404, JsonResponse
+from django.db.models import Count, Q
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from .financeiro_stats import (
+    calcular_estatisticas_financeiras,
+    filtrar_lancamentos_financeiros,
+)
 
 from .forms import (
     AgendamentoForm,
@@ -39,8 +45,6 @@ from .models import (
     LogAuditoria,
     Medicamento,
     Paciente,
-    PerfilUsuario,
-    RegistroProntuario,
     Sala,
     Tag,
 )
@@ -419,11 +423,21 @@ def agendamento_novo(request):
 
         # Gera lançamento financeiro automaticamente
         if agendamento.valor and agendamento.valor > 0:
+            motivo_low = (agendamento.especialidade_motivo or '').lower()
+            perfil_prof = getattr(agendamento.profissional, 'perfil', None)
+            if 'fisio' in motivo_low or (perfil_prof and perfil_prof.cargo == 'FISIOTERAPEUTA'):
+                categoria_auto = 'FISIOTERAPIA'
+            elif 'exame' in motivo_low or 'procedimento' in motivo_low:
+                categoria_auto = 'EXAME_PROCEDIMENTO'
+            else:
+                categoria_auto = 'CONSULTA'
+
             LancamentoFinanceiro.objects.create(
                 agendamento=agendamento,
                 paciente=agendamento.paciente,
                 descricao=f'Consulta ({agendamento.especialidade_motivo}) - {agendamento.paciente.nome_completo}',
                 tipo='RECEITA',
+                categoria=categoria_auto,
                 valor=agendamento.valor,
                 forma_pagamento='PIX',
                 status='PENDENTE',
@@ -737,55 +751,45 @@ def equipamento_criar_editar(request, pk=None):
 
 
 # ---------------------------------------------------------------------------
-# Financeiro (Faturamento de Caixa)
+# Financeiro (Faturamento, Fluxo de Caixa e Estatísticas Gerenciais)
 # ---------------------------------------------------------------------------
 
 @login_required
 def financeiro_lista(request):
-    status = request.GET.get('status') or ''
-    tipo = request.GET.get('tipo') or ''
-    lancamentos = LancamentoFinanceiro.objects.select_related('paciente', 'agendamento')
-    if status:
-        lancamentos = lancamentos.filter(status=status)
-    if tipo:
-        lancamentos = lancamentos.filter(tipo=tipo)
+    periodo = (request.GET.get('periodo') or 'todos').strip()
+    data_inicio_str = (request.GET.get('data_inicio') or '').strip()
+    data_fim_str = (request.GET.get('data_fim') or '').strip()
 
-    receitas_pagas = (
-        LancamentoFinanceiro.objects.filter(tipo='RECEITA', status='PAGO').aggregate(
-            total=Sum('valor')
-        )['total']
-        or Decimal('0.00')
+    stats = calcular_estatisticas_financeiras(
+        periodo=periodo,
+        data_inicio_str=data_inicio_str,
+        data_fim_str=data_fim_str,
     )
-    receitas_pendentes = (
-        LancamentoFinanceiro.objects.filter(tipo='RECEITA', status='PENDENTE').aggregate(
-            total=Sum('valor')
-        )['total']
-        or Decimal('0.00')
+    lancamentos, filtros = filtrar_lancamentos_financeiros(
+        stats['base_qs'], request.GET, stats['hoje']
     )
-    despesas_pagas = (
-        LancamentoFinanceiro.objects.filter(tipo='DESPESA', status='PAGO').aggregate(
-            total=Sum('valor')
-        )['total']
-        or Decimal('0.00')
-    )
-    saldo = receitas_pagas - despesas_pagas
 
-    return render(
-        request,
-        'financeiro/lista.html',
-        {
-            'nav_ativo': 'financeiro',
-            'lancamentos': lancamentos,
-            'receitas_pagas': receitas_pagas,
-            'receitas_pendentes': receitas_pendentes,
-            'despesas_pagas': despesas_pagas,
-            'saldo': saldo,
-            'status': status,
-            'tipo': tipo,
-            'status_choices': LancamentoFinanceiro.STATUS_CHOICES,
-            'tipo_choices': LancamentoFinanceiro.TIPO_CHOICES,
-        },
-    )
+    p_info = stats['periodo_info']
+    data_inicio_val = p_info['data_inicio'].isoformat() if (p_info['periodo'] == 'personalizado' and p_info['data_inicio']) else ''
+    data_fim_val = p_info['data_fim'].isoformat() if (p_info['periodo'] == 'personalizado' and p_info['data_fim']) else ''
+
+    context = {
+        'nav_ativo': 'financeiro',
+        'lancamentos': lancamentos,
+        'periodo': p_info['periodo'],
+        'periodo_label': p_info['periodo_label'],
+        'data_inicio': data_inicio_val,
+        'data_fim': data_fim_val,
+        'query_string': request.GET.urlencode(),
+        'status_choices': LancamentoFinanceiro.STATUS_CHOICES,
+        'tipo_choices': LancamentoFinanceiro.TIPO_CHOICES,
+        'forma_choices': LancamentoFinanceiro.FORMA_CHOICES,
+        'categoria_receita_choices': LancamentoFinanceiro.CATEGORIA_RECEITA_CHOICES,
+        'categoria_despesa_choices': LancamentoFinanceiro.CATEGORIA_DESPESA_CHOICES,
+        **stats,
+        **filtros,
+    }
+    return render(request, 'financeiro/lista.html', context)
 
 
 @login_required
@@ -794,9 +798,16 @@ def financeiro_novo(request):
     if request.method == 'POST' and form.is_valid():
         lanc = form.save(commit=False)
         lanc.registrado_por = request.user
-        if lanc.status == 'PAGO':
-            lanc.data_pagamento = date.today()
+        if lanc.status == 'PAGO' and not lanc.data_pagamento:
+            lanc.data_pagamento = timezone.localdate()
+        elif lanc.status != 'PAGO':
+            lanc.data_pagamento = None
         lanc.save()
+        registrar_auditoria(
+            request,
+            'CRIOU_LANCAMENTO_FINANCEIRO',
+            f'Lançamento "{lanc.descricao}" ({lanc.get_tipo_display()} · R$ {lanc.valor}) registrado.',
+        )
         messages.success(request, 'Lançamento financeiro registrado.')
         return redirect('financeiro_lista')
     return render(
@@ -812,16 +823,132 @@ def financeiro_novo(request):
 
 
 @login_required
+def financeiro_editar(request, pk):
+    lanc = get_object_or_404(LancamentoFinanceiro, pk=pk)
+    form = LancamentoFinanceiroForm(request.POST or None, instance=lanc)
+    if request.method == 'POST' and form.is_valid():
+        obj = form.save(commit=False)
+        if obj.status == 'PAGO' and not obj.data_pagamento:
+            obj.data_pagamento = timezone.localdate()
+        elif obj.status != 'PAGO':
+            obj.data_pagamento = None
+        obj.save()
+        registrar_auditoria(
+            request,
+            'EDITOU_LANCAMENTO_FINANCEIRO',
+            f'Lançamento #{obj.pk} ("{obj.descricao}") atualizado para R$ {obj.valor} ({obj.get_status_display()}).',
+        )
+        messages.success(request, 'Lançamento financeiro atualizado com sucesso.')
+        return redirect('financeiro_lista')
+    return render(
+        request,
+        'catalogo/form_item.html',
+        {
+            'nav_ativo': 'financeiro',
+            'form': form,
+            'titulo': f'Editar Lançamento — {lanc.descricao}',
+            'voltar_url': '/financeiro/',
+        },
+    )
+
+
+@login_required
 @require_POST
 def financeiro_status(request, pk):
     lanc = get_object_or_404(LancamentoFinanceiro, pk=pk)
     novo_status = request.POST.get('status')
     if novo_status in ('PAGO', 'PENDENTE', 'CANCELADO'):
         lanc.status = novo_status
-        lanc.data_pagamento = date.today() if novo_status == 'PAGO' else None
+        lanc.data_pagamento = timezone.localdate() if novo_status == 'PAGO' else None
         lanc.save()
-        messages.success(request, f'Lançamento "{lanc.descricao}" marcado como {lanc.get_status_display()}.')
+        registrar_auditoria(
+            request,
+            'ATUALIZOU_STATUS_FINANCEIRO',
+            f'Lançamento #{lanc.pk} ("{lanc.descricao}") marcado como {lanc.get_status_display()}.',
+        )
+        messages.success(
+            request, f'Lançamento "{lanc.descricao}" marcado como {lanc.get_status_display()}.'
+        )
+    next_url = (request.POST.get('next') or '').strip()
+    if next_url.startswith('/financeiro/'):
+        return redirect(next_url)
     return redirect('financeiro_lista')
+
+
+@login_required
+def financeiro_exportar_csv(request):
+    periodo = (request.GET.get('periodo') or 'todos').strip()
+    data_inicio_str = (request.GET.get('data_inicio') or '').strip()
+    data_fim_str = (request.GET.get('data_fim') or '').strip()
+
+    stats = calcular_estatisticas_financeiras(
+        periodo=periodo,
+        data_inicio_str=data_inicio_str,
+        data_fim_str=data_fim_str,
+    )
+    lancamentos, _ = filtrar_lancamentos_financeiros(
+        stats['base_qs'], request.GET, stats['hoje']
+    )
+
+    hoje_str = stats['hoje'].strftime('%Y-%m-%d')
+    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+    response['Content-Disposition'] = f'attachment; filename="medflow-financeiro-{hoje_str}.csv"'
+    response.write('\ufeff')
+
+    writer = csv.writer(response, delimiter=';')
+    writer.writerow(
+        [
+            'Data Vencimento',
+            'Data Pagamento',
+            'Descrição',
+            'Tipo',
+            'Categoria',
+            'Forma de Pagamento',
+            'Status',
+            'Situação',
+            'Paciente',
+            'Convênio',
+            'Profissional',
+            'Valor (R$)',
+            'Observações',
+        ]
+    )
+
+    for l in lancamentos:
+        situacao = (
+            f'Atrasado ({l.dias_atraso}d)'
+            if l.esta_atrasado
+            else l.get_status_display()
+        )
+        prof_nome = ''
+        if l.agendamento_id and l.agendamento.profissional_id:
+            prof = l.agendamento.profissional
+            prof_nome = prof.get_full_name() or prof.username
+        valor_sinal = l.valor if l.tipo == 'RECEITA' else -l.valor
+        writer.writerow(
+            [
+                l.data_vencimento.strftime('%d/%m/%Y'),
+                l.data_pagamento.strftime('%d/%m/%Y') if l.data_pagamento else '',
+                l.descricao,
+                l.get_tipo_display(),
+                l.get_categoria_display(),
+                l.get_forma_pagamento_display(),
+                l.get_status_display(),
+                situacao,
+                l.paciente.nome_completo if l.paciente_id else '',
+                l.paciente.convenio if l.paciente_id else '',
+                prof_nome,
+                f'{valor_sinal:.2f}'.replace('.', ','),
+                l.observacoes,
+            ]
+        )
+
+    registrar_auditoria(
+        request,
+        'EXPORTOU_FINANCEIRO_CSV',
+        f'Exportação CSV do módulo financeiro ({stats["periodo_info"]["periodo_label"]}).',
+    )
+    return response
 
 
 # ---------------------------------------------------------------------------
