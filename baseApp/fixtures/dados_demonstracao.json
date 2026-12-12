@@ -283,6 +283,96 @@
   }
 },
 {
+  "model": "baseApp.agendamento",
+  "pk": 4,
+  "fields": {
+    "paciente": 1,
+    "profissional": 2,
+    "especialidade_motivo": "Cardiologia — Check-up e ECG",
+    "sala": 2,
+    "equipamento": 1,
+    "data_hora": "2026-08-14T14:00:00Z",
+    "duracao_minutos": 40,
+    "status": "CONCLUIDO",
+    "observacoes_queixas": "Avaliação anual de rotina com eletrocardiograma.",
+    "valor": "320.00",
+    "criado_por": 4,
+    "criado_em": "2026-08-10T12:00:00Z"
+  }
+},
+{
+  "model": "baseApp.agendamento",
+  "pk": 5,
+  "fields": {
+    "paciente": 2,
+    "profissional": 3,
+    "especialidade_motivo": "Endocrinologia — Revisão Metabólica",
+    "sala": 1,
+    "equipamento": null,
+    "data_hora": "2026-09-18T15:00:00Z",
+    "duracao_minutos": 30,
+    "status": "CONCLUIDO",
+    "observacoes_queixas": "Ajuste de metformina após exames trimestrais.",
+    "valor": "240.00",
+    "criado_por": 4,
+    "criado_em": "2026-09-12T12:00:00Z"
+  }
+},
+{
+  "model": "baseApp.agendamento",
+  "pk": 6,
+  "fields": {
+    "paciente": 1,
+    "profissional": 2,
+    "especialidade_motivo": "Cardiologia — Retorno MAPA 24h",
+    "sala": 2,
+    "equipamento": 2,
+    "data_hora": "2026-10-16T16:00:00Z",
+    "duracao_minutos": 45,
+    "status": "CONCLUIDO",
+    "observacoes_queixas": "Leitura completa do monitor MAPA 24h.",
+    "valor": "350.00",
+    "criado_por": 4,
+    "criado_em": "2026-10-10T12:00:00Z"
+  }
+},
+{
+  "model": "baseApp.agendamento",
+  "pk": 7,
+  "fields": {
+    "paciente": 2,
+    "profissional": 3,
+    "especialidade_motivo": "Endocrinologia — Acompanhamento Trimestral",
+    "sala": 1,
+    "equipamento": null,
+    "data_hora": "2026-12-04T15:00:00Z",
+    "duracao_minutos": 30,
+    "status": "CONCLUIDO",
+    "observacoes_queixas": "Hemoglobina glicada dentro da meta.",
+    "valor": "260.00",
+    "criado_por": 4,
+    "criado_em": "2026-12-01T12:00:00Z"
+  }
+},
+{
+  "model": "baseApp.agendamento",
+  "pk": 8,
+  "fields": {
+    "paciente": 3,
+    "profissional": 2,
+    "especialidade_motivo": "Cardiologia — Avaliação Pré-Esportiva",
+    "sala": 2,
+    "equipamento": 1,
+    "data_hora": "2026-12-09T14:00:00Z",
+    "duracao_minutos": 40,
+    "status": "CONCLUIDO",
+    "observacoes_queixas": "Liberação para atividade física regular.",
+    "valor": "310.00",
+    "criado_por": 4,
+    "criado_em": "2026-12-03T12:00:00Z"
+  }
+},
+{
   "model": "baseApp.registroprontuario",
   "pk": 1,
   "fields": {
@@ -347,11 +437,13 @@
     "paciente": 2,
     "descricao": "Consulta Endocrinologia - Carlos Eduardo Rocha",
     "tipo": "RECEITA",
+    "categoria": "CONSULTA",
     "valor": "220.00",
     "forma_pagamento": "PIX",
     "status": "PAGO",
     "data_vencimento": "2026-11-21",
     "data_pagamento": "2026-11-21",
+    "observacoes": "Recebido na recepção via PIX.",
     "registrado_por": 4,
     "criado_em": "2026-11-21T03:00:05.579Z"
   }
@@ -364,13 +456,585 @@
     "paciente": 1,
     "descricao": "Consulta Cardiologia - Ana Beatriz Ferreira",
     "tipo": "RECEITA",
+    "categoria": "CONSULTA",
     "valor": "200.00",
     "forma_pagamento": "CARTAO_CREDITO",
     "status": "PENDENTE",
     "data_vencimento": "2026-11-21",
     "data_pagamento": null,
+    "observacoes": "Aguardando liquidação da fatura de cartão.",
     "registrado_por": 4,
     "criado_em": "2026-11-21T03:00:05.585Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 3,
+  "fields": {
+    "agendamento": 3,
+    "paciente": 3,
+    "descricao": "Consulta Clínica Geral - Mariana Santos Albuquerque",
+    "tipo": "RECEITA",
+    "categoria": "CONSULTA",
+    "valor": "180.00",
+    "forma_pagamento": "CARTAO_DEBITO",
+    "status": "PAGO",
+    "data_vencimento": "2026-11-22",
+    "data_pagamento": "2026-11-22",
+    "observacoes": "",
+    "registrado_por": 4,
+    "criado_em": "2026-11-22T15:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 4,
+  "fields": {
+    "agendamento": null,
+    "paciente": 4,
+    "descricao": "Pacote 6 Sessões de Fisioterapia - Rodrigo Mendes",
+    "tipo": "RECEITA",
+    "categoria": "FISIOTERAPIA",
+    "valor": "780.00",
+    "forma_pagamento": "PIX",
+    "status": "PAGO",
+    "data_vencimento": "2026-07-12",
+    "data_pagamento": "2026-07-12",
+    "observacoes": "Reabilitação de tendinite patelar.",
+    "registrado_por": 4,
+    "criado_em": "2026-07-12T14:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 5,
+  "fields": {
+    "agendamento": null,
+    "paciente": 2,
+    "descricao": "Repasse Convênio Unimed - Lote Julho/2026",
+    "tipo": "RECEITA",
+    "categoria": "CONVENIO_REPASSE",
+    "valor": "1450.00",
+    "forma_pagamento": "CONVENIO",
+    "status": "PAGO",
+    "data_vencimento": "2026-07-25",
+    "data_pagamento": "2026-07-28",
+    "observacoes": "Guia TISS #0726-UN.",
+    "registrado_por": 1,
+    "criado_em": "2026-07-25T16:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 6,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Aluguel e Condomínio da Clínica - Jul/2026",
+    "tipo": "DESPESA",
+    "categoria": "INFRAESTRUTURA",
+    "valor": "1200.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-07-10",
+    "data_pagamento": "2026-07-10",
+    "observacoes": "Boleto mensal.",
+    "registrado_por": 1,
+    "criado_em": "2026-07-10T10:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 7,
+  "fields": {
+    "agendamento": 4,
+    "paciente": 1,
+    "descricao": "Consulta Cardiologia + ECG - Ana Beatriz Ferreira",
+    "tipo": "RECEITA",
+    "categoria": "EXAME_PROCEDIMENTO",
+    "valor": "320.00",
+    "forma_pagamento": "CARTAO_CREDITO",
+    "status": "PAGO",
+    "data_vencimento": "2026-08-14",
+    "data_pagamento": "2026-08-15",
+    "observacoes": "Inclui laudo de ECG digital.",
+    "registrado_por": 4,
+    "criado_em": "2026-08-14T15:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 8,
+  "fields": {
+    "agendamento": null,
+    "paciente": 2,
+    "descricao": "Repasse Convênio Unimed - Lote Agosto/2026",
+    "tipo": "RECEITA",
+    "categoria": "CONVENIO_REPASSE",
+    "valor": "2180.00",
+    "forma_pagamento": "CONVENIO",
+    "status": "PAGO",
+    "data_vencimento": "2026-08-25",
+    "data_pagamento": "2026-08-27",
+    "observacoes": "Guia TISS #0826-UN.",
+    "registrado_por": 1,
+    "criado_em": "2026-08-25T16:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 9,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Aluguel e Energia da Clínica - Ago/2026",
+    "tipo": "DESPESA",
+    "categoria": "INFRAESTRUTURA",
+    "valor": "1240.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-08-10",
+    "data_pagamento": "2026-08-10",
+    "observacoes": "",
+    "registrado_por": 1,
+    "criado_em": "2026-08-10T10:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 10,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Reposição de Insumos Descartáveis e Luvas",
+    "tipo": "DESPESA",
+    "categoria": "INSUMOS",
+    "valor": "380.00",
+    "forma_pagamento": "PIX",
+    "status": "PAGO",
+    "data_vencimento": "2026-08-18",
+    "data_pagamento": "2026-08-18",
+    "observacoes": "NF-e 44812.",
+    "registrado_por": 1,
+    "criado_em": "2026-08-18T11:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 11,
+  "fields": {
+    "agendamento": 5,
+    "paciente": 2,
+    "descricao": "Consulta Endocrinologia - Carlos Eduardo Rocha",
+    "tipo": "RECEITA",
+    "categoria": "CONSULTA",
+    "valor": "240.00",
+    "forma_pagamento": "CONVENIO",
+    "status": "PAGO",
+    "data_vencimento": "2026-09-18",
+    "data_pagamento": "2026-09-21",
+    "observacoes": "",
+    "registrado_por": 4,
+    "criado_em": "2026-09-18T16:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 12,
+  "fields": {
+    "agendamento": null,
+    "paciente": 1,
+    "descricao": "Consultas Particulares e Retornos - Set/2026",
+    "tipo": "RECEITA",
+    "categoria": "CONSULTA",
+    "valor": "2640.00",
+    "forma_pagamento": "PIX",
+    "status": "PAGO",
+    "data_vencimento": "2026-09-26",
+    "data_pagamento": "2026-09-26",
+    "observacoes": "Fechamento consolidado de consultas particulares.",
+    "registrado_por": 1,
+    "criado_em": "2026-09-26T18:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 13,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Aluguel e Encargos - Set/2026",
+    "tipo": "DESPESA",
+    "categoria": "INFRAESTRUTURA",
+    "valor": "1250.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-09-10",
+    "data_pagamento": "2026-09-10",
+    "observacoes": "",
+    "registrado_por": 1,
+    "criado_em": "2026-09-10T10:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 14,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Calibração Preventiva ECG e Monitor MAPA",
+    "tipo": "DESPESA",
+    "categoria": "EQUIPAMENTOS",
+    "valor": "540.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-09-20",
+    "data_pagamento": "2026-09-20",
+    "observacoes": "Certificado técnico anual.",
+    "registrado_por": 1,
+    "criado_em": "2026-09-20T14:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 15,
+  "fields": {
+    "agendamento": 6,
+    "paciente": 1,
+    "descricao": "Exame MAPA 24h + Retorno Cardiologia - Ana Beatriz",
+    "tipo": "RECEITA",
+    "categoria": "EXAME_PROCEDIMENTO",
+    "valor": "350.00",
+    "forma_pagamento": "CARTAO_CREDITO",
+    "status": "PAGO",
+    "data_vencimento": "2026-10-16",
+    "data_pagamento": "2026-10-17",
+    "observacoes": "",
+    "registrado_por": 4,
+    "criado_em": "2026-10-16T17:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 16,
+  "fields": {
+    "agendamento": null,
+    "paciente": 4,
+    "descricao": "Sessões de Fisioterapia Ortopédica - Out/2026",
+    "tipo": "RECEITA",
+    "categoria": "FISIOTERAPIA",
+    "valor": "1120.00",
+    "forma_pagamento": "CARTAO_DEBITO",
+    "status": "PAGO",
+    "data_vencimento": "2026-10-20",
+    "data_pagamento": "2026-10-20",
+    "observacoes": "",
+    "registrado_por": 4,
+    "criado_em": "2026-10-20T15:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 17,
+  "fields": {
+    "agendamento": null,
+    "paciente": 2,
+    "descricao": "Repasse Convênio Unimed - Lote Outubro/2026",
+    "tipo": "RECEITA",
+    "categoria": "CONVENIO_REPASSE",
+    "valor": "1890.00",
+    "forma_pagamento": "CONVENIO",
+    "status": "PAGO",
+    "data_vencimento": "2026-10-28",
+    "data_pagamento": "2026-10-30",
+    "observacoes": "Guia TISS #1026-UN.",
+    "registrado_por": 1,
+    "criado_em": "2026-10-28T16:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 18,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Aluguel e Folha Recepção - Out/2026",
+    "tipo": "DESPESA",
+    "categoria": "PESSOAL",
+    "valor": "1850.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-10-10",
+    "data_pagamento": "2026-10-10",
+    "observacoes": "",
+    "registrado_por": 1,
+    "criado_em": "2026-10-10T10:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 19,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Contabilidade, Impostos (DAS) e Internet - Out/2026",
+    "tipo": "DESPESA",
+    "categoria": "ADMINISTRATIVO",
+    "valor": "420.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-10-22",
+    "data_pagamento": "2026-10-22",
+    "observacoes": "",
+    "registrado_por": 1,
+    "criado_em": "2026-10-22T12:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 20,
+  "fields": {
+    "agendamento": null,
+    "paciente": 3,
+    "descricao": "Exames Laboratoriais e Testes Alérgicos - Nov/2026",
+    "tipo": "RECEITA",
+    "categoria": "EXAME_PROCEDIMENTO",
+    "valor": "1560.00",
+    "forma_pagamento": "PIX",
+    "status": "PAGO",
+    "data_vencimento": "2026-11-15",
+    "data_pagamento": "2026-11-15",
+    "observacoes": "",
+    "registrado_por": 4,
+    "criado_em": "2026-11-15T14:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 21,
+  "fields": {
+    "agendamento": null,
+    "paciente": 2,
+    "descricao": "Repasse Convênio Unimed - Lote Novembro/2026",
+    "tipo": "RECEITA",
+    "categoria": "CONVENIO_REPASSE",
+    "valor": "1680.00",
+    "forma_pagamento": "CONVENIO",
+    "status": "PAGO",
+    "data_vencimento": "2026-11-26",
+    "data_pagamento": "2026-11-28",
+    "observacoes": "Guia TISS #1126-UN.",
+    "registrado_por": 1,
+    "criado_em": "2026-11-26T16:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 22,
+  "fields": {
+    "agendamento": null,
+    "paciente": 3,
+    "descricao": "Consulta Cancelada (Remarcação) - Mariana Santos",
+    "tipo": "RECEITA",
+    "categoria": "CONSULTA",
+    "valor": "200.00",
+    "forma_pagamento": "PIX",
+    "status": "CANCELADO",
+    "data_vencimento": "2026-11-18",
+    "data_pagamento": null,
+    "observacoes": "Paciente solicitou cancelamento com 24h de antecedência.",
+    "registrado_por": 4,
+    "criado_em": "2026-11-18T11:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 23,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Aluguel e Infraestrutura da Clínica - Nov/2026",
+    "tipo": "DESPESA",
+    "categoria": "INFRAESTRUTURA",
+    "valor": "1260.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-11-10",
+    "data_pagamento": "2026-11-10",
+    "observacoes": "",
+    "registrado_por": 1,
+    "criado_em": "2026-11-10T10:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 24,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Folha de Pagamento e Encargos - Nov/2026",
+    "tipo": "DESPESA",
+    "categoria": "PESSOAL",
+    "valor": "920.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-11-25",
+    "data_pagamento": "2026-11-25",
+    "observacoes": "",
+    "registrado_por": 1,
+    "criado_em": "2026-11-25T10:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 25,
+  "fields": {
+    "agendamento": 7,
+    "paciente": 2,
+    "descricao": "Consulta Endocrinologia - Carlos Eduardo Rocha",
+    "tipo": "RECEITA",
+    "categoria": "CONSULTA",
+    "valor": "260.00",
+    "forma_pagamento": "DINHEIRO",
+    "status": "PAGO",
+    "data_vencimento": "2026-12-04",
+    "data_pagamento": "2026-12-04",
+    "observacoes": "Pagamento em espécie no balcão.",
+    "registrado_por": 4,
+    "criado_em": "2026-12-04T15:30:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 26,
+  "fields": {
+    "agendamento": 8,
+    "paciente": 3,
+    "descricao": "Avaliação Pré-Esportiva + ECG - Mariana Santos",
+    "tipo": "RECEITA",
+    "categoria": "EXAME_PROCEDIMENTO",
+    "valor": "310.00",
+    "forma_pagamento": "PIX",
+    "status": "PAGO",
+    "data_vencimento": "2026-12-09",
+    "data_pagamento": "2026-12-09",
+    "observacoes": "",
+    "registrado_por": 4,
+    "criado_em": "2026-12-09T14:40:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 27,
+  "fields": {
+    "agendamento": null,
+    "paciente": 1,
+    "descricao": "Consultas e Check-ups Particulares - 1ª Quinzena Dez/2026",
+    "tipo": "RECEITA",
+    "categoria": "CONSULTA",
+    "valor": "2850.00",
+    "forma_pagamento": "CARTAO_CREDITO",
+    "status": "PAGO",
+    "data_vencimento": "2026-12-10",
+    "data_pagamento": "2026-12-11",
+    "observacoes": "Lote de consultas da primeira quinzena.",
+    "registrado_por": 1,
+    "criado_em": "2026-12-10T18:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 28,
+  "fields": {
+    "agendamento": null,
+    "paciente": 4,
+    "descricao": "Pacote Fisioterapia Dezembro - Rodrigo Mendes",
+    "tipo": "RECEITA",
+    "categoria": "FISIOTERAPIA",
+    "valor": "640.00",
+    "forma_pagamento": "PIX",
+    "status": "PENDENTE",
+    "data_vencimento": "2026-12-16",
+    "data_pagamento": null,
+    "observacoes": "Vence nos próximos dias.",
+    "registrado_por": 4,
+    "criado_em": "2026-12-11T10:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 29,
+  "fields": {
+    "agendamento": null,
+    "paciente": 2,
+    "descricao": "Repasse Convênio Unimed - Previsão Dez/2026",
+    "tipo": "RECEITA",
+    "categoria": "CONVENIO_REPASSE",
+    "valor": "1720.00",
+    "forma_pagamento": "CONVENIO",
+    "status": "PENDENTE",
+    "data_vencimento": "2026-12-28",
+    "data_pagamento": null,
+    "observacoes": "Guia TISS #1226-UN enviada para faturamento.",
+    "registrado_por": 1,
+    "criado_em": "2026-12-11T15:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 30,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Aluguel e Condomínio da Clínica - Dez/2026",
+    "tipo": "DESPESA",
+    "categoria": "INFRAESTRUTURA",
+    "valor": "1260.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PAGO",
+    "data_vencimento": "2026-12-10",
+    "data_pagamento": "2026-12-10",
+    "observacoes": "",
+    "registrado_por": 1,
+    "criado_em": "2026-12-10T09:00:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 31,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Insumos Clínicos e Álcool 70% - Dez/2026",
+    "tipo": "DESPESA",
+    "categoria": "INSUMOS",
+    "valor": "410.00",
+    "forma_pagamento": "PIX",
+    "status": "PAGO",
+    "data_vencimento": "2026-12-08",
+    "data_pagamento": "2026-12-08",
+    "observacoes": "NF-e 51209.",
+    "registrado_por": 1,
+    "criado_em": "2026-12-08T11:30:00Z"
+  }
+},
+{
+  "model": "baseApp.lancamentofinanceiro",
+  "pk": 32,
+  "fields": {
+    "agendamento": null,
+    "paciente": null,
+    "descricao": "Contabilidade, Licenças e Impostos - Dez/2026",
+    "tipo": "DESPESA",
+    "categoria": "ADMINISTRATIVO",
+    "valor": "480.00",
+    "forma_pagamento": "TRANSFERENCIA",
+    "status": "PENDENTE",
+    "data_vencimento": "2026-12-20",
+    "data_pagamento": null,
+    "observacoes": "Boleto provisionado para o dia 20.",
+    "registrado_por": 1,
+    "criado_em": "2026-12-11T16:00:00Z"
   }
 }
 ]

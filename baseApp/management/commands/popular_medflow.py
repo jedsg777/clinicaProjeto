@@ -332,17 +332,19 @@ class Command(BaseCommand):
             reg.doencas_diagnosticadas.add(d_has)
             reg.medicamentos_prescritos.add(m_losartana)
 
-            # Financeiro
+            # Financeiro (histórico realista multi-mês para gráficos e indicadores)
+            hoje = date.today()
             LancamentoFinanceiro.objects.create(
                 agendamento=ag1,
                 paciente=p_carlos,
                 descricao='Consulta Endocrinologia - Carlos Eduardo Rocha',
                 tipo='RECEITA',
+                categoria='CONSULTA',
                 valor=Decimal('220.00'),
                 forma_pagamento='PIX',
                 status='PAGO',
-                data_vencimento=date.today(),
-                data_pagamento=date.today(),
+                data_vencimento=hoje,
+                data_pagamento=hoje,
                 registrado_por=recepcao,
             )
             LancamentoFinanceiro.objects.create(
@@ -350,11 +352,49 @@ class Command(BaseCommand):
                 paciente=p_ana,
                 descricao='Consulta Cardiologia - Ana Beatriz Ferreira',
                 tipo='RECEITA',
+                categoria='CONSULTA',
                 valor=Decimal('200.00'),
                 forma_pagamento='CARTAO_CREDITO',
                 status='PENDENTE',
-                data_vencimento=date.today(),
+                data_vencimento=hoje - timedelta(days=5),
                 registrado_por=recepcao,
             )
+            LancamentoFinanceiro.objects.create(
+                agendamento=ag3,
+                paciente=p_mariana,
+                descricao='Consulta Clínica Geral - Mariana Santos Albuquerque',
+                tipo='RECEITA',
+                categoria='CONSULTA',
+                valor=Decimal('180.00'),
+                forma_pagamento='CARTAO_DEBITO',
+                status='PENDENTE',
+                data_vencimento=hoje + timedelta(days=1),
+                registrado_por=recepcao,
+            )
+            extras_fin = [
+                (p_rodrigo, 'Pacote Fisioterapia Ortopédica', 'RECEITA', 'FISIOTERAPIA', Decimal('780.00'), 'PIX', 'PAGO', hoje - timedelta(days=95), hoje - timedelta(days=95)),
+                (p_carlos, 'Repasse Convênio Unimed (Mês -3)', 'RECEITA', 'CONVENIO_REPASSE', Decimal('1650.00'), 'CONVENIO', 'PAGO', hoje - timedelta(days=90), hoje - timedelta(days=88)),
+                (None, 'Aluguel e Condomínio (Mês -3)', 'DESPESA', 'INFRAESTRUTURA', Decimal('1220.00'), 'TRANSFERENCIA', 'PAGO', hoje - timedelta(days=92), hoje - timedelta(days=92)),
+                (p_ana, 'Check-up Cardiológico + ECG', 'RECEITA', 'EXAME_PROCEDIMENTO', Decimal('1980.00'), 'CARTAO_CREDITO', 'PAGO', hoje - timedelta(days=62), hoje - timedelta(days=61)),
+                (None, 'Aluguel e Insumos Clínicos (Mês -2)', 'DESPESA', 'INSUMOS', Decimal('1480.00'), 'TRANSFERENCIA', 'PAGO', hoje - timedelta(days=60), hoje - timedelta(days=60)),
+                (p_carlos, 'Repasse Convênio Unimed (Mês -1)', 'RECEITA', 'CONVENIO_REPASSE', Decimal('2450.00'), 'CONVENIO', 'PAGO', hoje - timedelta(days=31), hoje - timedelta(days=29)),
+                (None, 'Folha e Infraestrutura (Mês -1)', 'DESPESA', 'PESSOAL', Decimal('1620.00'), 'TRANSFERENCIA', 'PAGO', hoje - timedelta(days=30), hoje - timedelta(days=30)),
+                (p_ana, 'Consultas Particulares Consolidado', 'RECEITA', 'CONSULTA', Decimal('2150.00'), 'PIX', 'PAGO', hoje - timedelta(days=3), hoje - timedelta(days=3)),
+                (None, 'Aluguel da Clínica (Mês Atual)', 'DESPESA', 'INFRAESTRUTURA', Decimal('1260.00'), 'TRANSFERENCIA', 'PAGO', hoje - timedelta(days=2), hoje - timedelta(days=2)),
+                (None, 'Contabilidade e Impostos (Provisionado)', 'DESPESA', 'ADMINISTRATIVO', Decimal('460.00'), 'TRANSFERENCIA', 'PENDENTE', hoje + timedelta(days=8), None),
+            ]
+            for pac, desc, tipo, cat, val, forma, st, dv, dp in extras_fin:
+                LancamentoFinanceiro.objects.create(
+                    paciente=pac,
+                    descricao=desc,
+                    tipo=tipo,
+                    categoria=cat,
+                    valor=val,
+                    forma_pagamento=forma,
+                    status=st,
+                    data_vencimento=dv,
+                    data_pagamento=dp,
+                    registrado_por=admin_user,
+                )
 
         self.stdout.write(self.style.SUCCESS('Dados iniciais do MedFlow populados com sucesso!'))
