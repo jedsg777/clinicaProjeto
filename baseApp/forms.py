@@ -10,7 +10,6 @@ from .models import (
     Doenca,
     Equipamento,
     LancamentoFinanceiro,
-    Lembrete,
     Medicamento,
     Paciente,
     PerfilUsuario,
