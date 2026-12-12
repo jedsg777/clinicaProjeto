@@ -471,4 +471,208 @@ class MedFlowAnexosTest(TestCase):
                 self.assertEqual(AnexoUsuario.objects.count(), 0)
 
 
+class MedFlowFinanceiroStatsTest(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='admin_fin',
+            password='Password@1234',
+            first_name='Gestor',
+            last_name='Financeiro',
+            is_staff=True,
+            is_superuser=True,
+        )
+        PerfilUsuario.objects.create(user=self.admin, cargo='ADMIN')
+
+        self.medico = User.objects.create_user(
+            username='dra_cardio',
+            password='Password@1234',
+            first_name='Dra. Beatriz',
+            last_name='Alves',
+        )
+        PerfilUsuario.objects.create(
+            user=self.medico, cargo='MEDICO', especialidade='Cardiologia'
+        )
+
+        self.paciente_part = Paciente.objects.create(
+            nome_completo='Lucas Particular',
+            cpf='52998224725',
+            data_nascimento=date(1990, 6, 15),
+            telefone='(84) 99999-3333',
+            convenio='Particular',
+        )
+        self.paciente_conv = Paciente.objects.create(
+            nome_completo='Carla Convenio',
+            cpf='11144477735',
+            data_nascimento=date(1982, 3, 20),
+            telefone='(84) 99999-4444',
+            convenio='Unimed',
+        )
+        self.ag = Agendamento.objects.create(
+            paciente=self.paciente_part,
+            profissional=self.medico,
+            especialidade_motivo='Cardiologia',
+            data_hora=timezone.now() - timedelta(days=2),
+            duracao_minutos=30,
+            status='CONCLUIDO',
+            valor=Decimal('300.00'),
+        )
+
+    def test_financeiro_vazio_renderiza_sem_erros(self):
+        self.client.login(username='admin_fin', password='Password@1234')
+        resp = self.client.get(reverse('financeiro_lista'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context['saldo'], Decimal('0.00'))
+        self.assertEqual(resp.context['margem_liquida'], Decimal('0.0'))
+        self.assertEqual(resp.context['ticket_medio'], Decimal('0.00'))
+
+    def test_indicadores_dre_inadimplencia_graficos_e_filtros(self):
+        hoje = timezone.localdate()
+        # Receita paga vinculada a consulta (no dia)
+        l_pago = LancamentoFinanceiro.objects.create(
+            agendamento=self.ag,
+            paciente=self.paciente_part,
+            descricao='Consulta Cardiologia',
+            tipo='RECEITA',
+            categoria='CONSULTA',
+            valor=Decimal('300.00'),
+            forma_pagamento='PIX',
+            status='PAGO',
+            data_vencimento=hoje - timedelta(days=2),
+            data_pagamento=hoje - timedelta(days=1),
+            registrado_por=self.admin,
+        )
+        # Receita pendente vencida há 10 dias (inadimplência)
+        LancamentoFinanceiro.objects.create(
+            paciente=self.paciente_conv,
+            descricao='Repasse Unimed Atrasado',
+            tipo='RECEITA',
+            categoria='CONVENIO_REPASSE',
+            valor=Decimal('200.00'),
+            forma_pagamento='CONVENIO',
+            status='PENDENTE',
+            data_vencimento=hoje - timedelta(days=10),
+            registrado_por=self.admin,
+        )
+        # Receita pendente a vencer em 5 dias
+        LancamentoFinanceiro.objects.create(
+            paciente=self.paciente_part,
+            descricao='Exame ECG Futuro',
+            tipo='RECEITA',
+            categoria='EXAME_PROCEDIMENTO',
+            valor=Decimal('100.00'),
+            forma_pagamento='CARTAO_CREDITO',
+            status='PENDENTE',
+            data_vencimento=hoje + timedelta(days=5),
+            registrado_por=self.admin,
+        )
+        # Receita cancelada
+        LancamentoFinanceiro.objects.create(
+            paciente=self.paciente_part,
+            descricao='Consulta Cancelada',
+            tipo='RECEITA',
+            categoria='CONSULTA',
+            valor=Decimal('150.00'),
+            forma_pagamento='PIX',
+            status='CANCELADO',
+            data_vencimento=hoje - timedelta(days=1),
+            registrado_por=self.admin,
+        )
+        # Despesa paga
+        LancamentoFinanceiro.objects.create(
+            descricao='Aluguel Clínica',
+            tipo='DESPESA',
+            categoria='INFRAESTRUTURA',
+            valor=Decimal('150.00'),
+            forma_pagamento='TRANSFERENCIA',
+            status='PAGO',
+            data_vencimento=hoje - timedelta(days=3),
+            data_pagamento=hoje - timedelta(days=3),
+            registrado_por=self.admin,
+        )
+        # Despesa pendente a vencer
+        LancamentoFinanceiro.objects.create(
+            descricao='Software Clínico',
+            tipo='DESPESA',
+            categoria='ADMINISTRATIVO',
+            valor=Decimal('50.00'),
+            forma_pagamento='TRANSFERENCIA',
+            status='PENDENTE',
+            data_vencimento=hoje + timedelta(days=4),
+            registrado_por=self.admin,
+        )
+
+        self.client.login(username='admin_fin', password='Password@1234')
+        resp = self.client.get(reverse('financeiro_lista'))
+        self.assertEqual(resp.status_code, 200)
+        ctx = resp.context
+
+        # KPIs principais e DRE
+        self.assertEqual(ctx['receitas_pagas'], Decimal('300.00'))
+        self.assertEqual(ctx['receitas_pendentes'], Decimal('300.00'))
+        self.assertEqual(ctx['receitas_canceladas'], Decimal('150.00'))
+        self.assertEqual(ctx['despesas_pagas'], Decimal('150.00'))
+        self.assertEqual(ctx['despesas_pendentes'], Decimal('50.00'))
+        self.assertEqual(ctx['saldo'], Decimal('150.00'))
+        self.assertEqual(ctx['saldo_projetado'], Decimal('400.00'))
+        self.assertEqual(ctx['margem_liquida'], Decimal('50.0'))
+        self.assertEqual(ctx['indice_despesas'], Decimal('50.0'))
+        self.assertEqual(ctx['razao_cobertura'], Decimal('2.0'))
+        self.assertEqual(ctx['ticket_medio'], Decimal('200.00'))
+        self.assertEqual(ctx['taxa_recebimento'], Decimal('50.0'))
+        self.assertEqual(ctx['receitas_atrasadas'], Decimal('200.00'))
+        self.assertEqual(ctx['qtd_receitas_atrasadas'], 1)
+        self.assertEqual(ctx['media_dias_atraso'], 10)
+        self.assertEqual(ctx['taxa_cancelamento'], Decimal('20.0'))
+        self.assertEqual(ctx['pmr_dias'], 1.0)
+
+        # Coordenadas SVG devem usar ponto decimal (nunca vírgula pt-BR)
+        for p in ctx['chart_mensal']['pontos']:
+            self.assertNotIn(',', p['cx'])
+            self.assertNotIn(',', p['rec_y'])
+        self.assertNotIn(',', ctx['chart_mensal']['y_zero'])
+
+        # Segmentações
+        prof_nomes = [p['nome'] for p in ctx['faturamento_profissionais']['itens']]
+        self.assertIn('Dra. Beatriz Alves', prof_nomes)
+        conv_nomes = [c['nome'] for c in ctx['faturamento_convenios']['itens']]
+        self.assertIn('Particular', conv_nomes)
+        self.assertIn('Unimed', conv_nomes)
+
+        # Filtro de contas em atraso
+        resp_atraso = self.client.get(reverse('financeiro_lista') + '?status=ATRASADO')
+        self.assertEqual(resp_atraso.status_code, 200)
+        self.assertEqual(resp_atraso.context['lancamentos'].count(), 1)
+        self.assertEqual(resp_atraso.context['lancamentos'].first().descricao, 'Repasse Unimed Atrasado')
+
+        # Edição de lançamento
+        resp_edit = self.client.post(
+            reverse('financeiro_editar', args=[l_pago.pk]),
+            {
+                'paciente': self.paciente_part.pk,
+                'descricao': 'Consulta Cardiologia Revisada',
+                'tipo': 'RECEITA',
+                'categoria': 'CONSULTA',
+                'valor': '320.00',
+                'forma_pagamento': 'PIX',
+                'status': 'PAGO',
+                'data_vencimento': (hoje - timedelta(days=2)).isoformat(),
+                'observacoes': 'Recibo #99',
+            },
+        )
+        self.assertEqual(resp_edit.status_code, 302)
+        l_pago.refresh_from_db()
+        self.assertEqual(l_pago.valor, Decimal('320.00'))
+        self.assertEqual(l_pago.observacoes, 'Recibo #99')
+
+        # Exportação CSV respeita filtros
+        resp_csv = self.client.get(reverse('financeiro_exportar_csv') + '?tipo=DESPESA')
+        self.assertEqual(resp_csv.status_code, 200)
+        self.assertIn('text/csv', resp_csv['Content-Type'])
+        csv_text = resp_csv.content.decode('utf-8-sig')
+        self.assertIn('Aluguel Clínica', csv_text)
+        self.assertNotIn('Consulta Cardiologia Revisada', csv_text)
+        self.assertTrue(LogAuditoria.objects.filter(acao='EXPORTOU_FINANCEIRO_CSV').exists())
+
+
+
 
