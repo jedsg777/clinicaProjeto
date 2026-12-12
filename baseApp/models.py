@@ -504,12 +504,32 @@ class LancamentoFinanceiro(models.Model):
         ('DESPESA', 'Despesa'),
     ]
 
+    CATEGORIA_RECEITA_CHOICES = [
+        ('CONSULTA', 'Consultas Médicas'),
+        ('EXAME_PROCEDIMENTO', 'Exames e Procedimentos'),
+        ('FISIOTERAPIA', 'Fisioterapia e Terapias'),
+        ('CONVENIO_REPASSE', 'Repasse de Convênios'),
+        ('OUTRA_RECEITA', 'Outras Receitas'),
+    ]
+
+    CATEGORIA_DESPESA_CHOICES = [
+        ('PESSOAL', 'Pessoal e Repasse Profissional'),
+        ('INFRAESTRUTURA', 'Infraestrutura (Aluguel / Energia / Água)'),
+        ('INSUMOS', 'Insumos e Materiais Clínicos'),
+        ('EQUIPAMENTOS', 'Equipamentos e Manutenção'),
+        ('ADMINISTRATIVO', 'Administrativo, Software e Impostos'),
+        ('OUTRA_DESPESA', 'Outras Despesas'),
+    ]
+
+    CATEGORIA_CHOICES = CATEGORIA_RECEITA_CHOICES + CATEGORIA_DESPESA_CHOICES
+
     FORMA_CHOICES = [
         ('PIX', 'PIX'),
         ('CARTAO_CREDITO', 'Cartão de Crédito'),
         ('CARTAO_DEBITO', 'Cartão de Débito'),
         ('DINHEIRO', 'Dinheiro'),
         ('CONVENIO', 'Convênio'),
+        ('TRANSFERENCIA', 'Transferência / Boleto'),
     ]
 
     STATUS_CHOICES = [
@@ -538,6 +558,12 @@ class LancamentoFinanceiro(models.Model):
     tipo = models.CharField(
         max_length=10, choices=TIPO_CHOICES, default='RECEITA', verbose_name='Tipo'
     )
+    categoria = models.CharField(
+        max_length=25,
+        choices=CATEGORIA_CHOICES,
+        default='CONSULTA',
+        verbose_name='Categoria Financeira',
+    )
     valor = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Valor (R$)')
     forma_pagamento = models.CharField(
         max_length=20, choices=FORMA_CHOICES, default='PIX', verbose_name='Forma de Pagamento'
@@ -545,8 +571,9 @@ class LancamentoFinanceiro(models.Model):
     status = models.CharField(
         max_length=15, choices=STATUS_CHOICES, default='PENDENTE', verbose_name='Status'
     )
-    data_vencimento = models.DateField(default=date.today, verbose_name='Data de Referência')
+    data_vencimento = models.DateField(default=date.today, verbose_name='Data de Vencimento / Referência')
     data_pagamento = models.DateField(null=True, blank=True, verbose_name='Data de Pagamento')
+    observacoes = models.TextField(blank=True, verbose_name='Observações / Comprovante')
     registrado_por = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Registrado Por'
     )
@@ -559,6 +586,22 @@ class LancamentoFinanceiro(models.Model):
 
     def __str__(self):
         return f'{self.descricao} - R$ {self.valor}'
+
+    @property
+    def esta_atrasado(self):
+        return self.status == 'PENDENTE' and self.data_vencimento < timezone.localdate()
+
+    @property
+    def dias_atraso(self):
+        if not self.esta_atrasado:
+            return 0
+        return (timezone.localdate() - self.data_vencimento).days
+
+    @property
+    def prazo_recebimento_dias(self):
+        if self.status == 'PAGO' and self.data_pagamento and self.data_vencimento:
+            return (self.data_pagamento - self.data_vencimento).days
+        return None
 
 
 class LogAuditoria(models.Model):

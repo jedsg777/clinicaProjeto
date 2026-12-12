@@ -400,23 +400,49 @@ class LancamentoFinanceiroForm(MaterialFormMixin, forms.ModelForm):
             'paciente',
             'descricao',
             'tipo',
+            'categoria',
             'valor',
             'forma_pagamento',
             'status',
             'data_vencimento',
+            'data_pagamento',
+            'observacoes',
         ]
         widgets = {
             'descricao': forms.TextInput(
-                attrs={'placeholder': 'Ex: Consulta Cardiologia, Compra de insumos...'}
+                attrs={'placeholder': 'Ex: Consulta Cardiologia, Aluguel da clínica, Insumos...'}
             ),
             'valor': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
             'data_vencimento': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'data_pagamento': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'observacoes': forms.Textarea(
+                attrs={
+                    'rows': 2,
+                    'placeholder': 'Número de NF, recibo, lote de convênio ou observações internas...',
+                }
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['data_vencimento'].input_formats = ['%Y-%m-%d', '%d/%m/%Y']
+        self.fields['data_pagamento'].input_formats = ['%Y-%m-%d', '%d/%m/%Y']
         self.fields['paciente'].required = False
+        self.fields['categoria'].required = False
+        self.fields['data_pagamento'].required = False
+        self.fields['observacoes'].required = False
+        self.fields['categoria'].choices = [
+            ('Receitas', LancamentoFinanceiro.CATEGORIA_RECEITA_CHOICES),
+            ('Despesas', LancamentoFinanceiro.CATEGORIA_DESPESA_CHOICES),
+        ]
+
+    def clean(self):
+        cleaned = super().clean()
+        tipo = cleaned.get('tipo') or 'RECEITA'
+        categoria = cleaned.get('categoria')
+        if not categoria:
+            cleaned['categoria'] = 'CONSULTA' if tipo == 'RECEITA' else 'OUTRA_DESPESA'
+        return cleaned
 
 
 class AnexoPacienteForm(MaterialFormMixin, forms.ModelForm):
