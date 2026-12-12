@@ -978,8 +978,17 @@ def calcular_estatisticas_financeiras(
         'receita_bruta_faturada': receita_bruta_faturada,
         'receita_liquida_faturada': receita_liquida_faturada,
         'saldo': saldo,
+        'saldo_fmt': formatar_brl(saldo),
+        'saldo_icon_cls': 'red' if saldo < 0 else 'teal',
+        'saldo_val_cls': 'is-pos' if saldo > 0 else ('is-neg' if saldo < 0 else ''),
+        'saldo_dre_cls': 'pos' if saldo >= 0 else 'neg',
         'saldo_projetado': saldo_projetado,
+        'saldo_projetado_fmt': formatar_brl(saldo_projetado),
+        'saldo_projetado_val_cls': 'is-neg' if saldo_projetado < 0 else '',
+        'saldo_projetado_dre_cls': 'pos' if saldo_projetado >= 0 else 'neg',
         'margem_liquida': margem_liquida,
+        'margem_cor': 'green' if margem_liquida >= 25 else ('amber' if margem_liquida >= 0 else 'red'),
+        'margem_text_cls': 'pos' if margem_liquida >= 25 else ('warn' if margem_liquida >= 0 else 'neg'),
         'indice_despesas': indice_despesas,
         'razao_cobertura': razao_cobertura,
         'ticket_medio': ticket_medio,
@@ -989,8 +998,13 @@ def calcular_estatisticas_financeiras(
         'qtd_receitas_ativas': qtd_receitas_pagas + qtd_receitas_pendentes,
         'taxa_recebimento': taxa_recebimento,
         'taxa_recebimento_css': f'{float(taxa_recebimento):.1f}',
+        'taxa_recebimento_cor': (
+            'green' if taxa_recebimento >= 80 else ('amber' if taxa_recebimento >= 50 else 'red')
+        ),
         'receitas_atrasadas': receitas_atrasadas,
         'qtd_receitas_atrasadas': qtd_receitas_atrasadas,
+        'inadimplencia_badge_cls': 'green' if qtd_receitas_atrasadas == 0 else 'red',
+        'inadimplencia_val_cls': 'is-neg' if receitas_atrasadas > 0 else '',
         'despesas_atrasadas': despesas_atrasadas,
         'qtd_despesas_atrasadas': qtd_despesas_atrasadas,
         'total_atrasados_count': qtd_receitas_atrasadas + qtd_despesas_atrasadas,
@@ -1055,6 +1069,7 @@ def filtrar_lancamentos_financeiros(base_qs, params, hoje: date):
         'receitas': total_rec,
         'despesas': total_desp,
         'liquido': total_rec - total_desp,
+        'liquido_fmt': formatar_brl(total_rec - total_desp),
     }
 
     return qs, {
