@@ -1,71 +1,704 @@
 {% extends "base.html" %}
-{% block title %}Faturamento e Caixa — MedFlow{% endblock %}
+{% load static %}
+{% block title %}Faturamento e Inteligência Financeira — MedFlow{% endblock %}
 
 {% block content %}
 <div class="mf-page-header">
   <div>
     <h1 class="mf-page-title">Faturamento e Controle Financeiro</h1>
-    <p class="mf-page-subtitle">Fluxo de caixa local, recebimento de consultas e prestação de contas transparente.</p>
+    <p class="mf-page-subtitle">Fluxo de caixa, DRE gerencial, inadimplência, rentabilidade e indicadores financeiros da clínica.</p>
   </div>
-  <a href="{% url 'financeiro_novo' %}" class="mf-btn mf-btn-primary">+ Novo Lançamento</a>
+  <div class="mf-header-actions">
+    <a href="{% url 'financeiro_exportar_csv' %}{% if query_string %}?{{ query_string }}{% endif %}" class="mf-btn mf-btn-outline">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+      Exportar CSV
+    </a>
+    <a href="{% url 'financeiro_novo' %}" class="mf-btn mf-btn-primary">+ Novo Lançamento</a>
+  </div>
 </div>
 
-<section class="mf-kpi-grid">
-  <div class="mf-kpi-card">
-    <span class="mf-kpi-icon green" aria-hidden="true">R$</span>
-    <div>
-      <div class="mf-kpi-value">R$ {{ receitas_pagas|floatformat:2 }}</div>
-      <div class="mf-kpi-label">Receitas Recebidas</div>
-    </div>
+<!-- Seletor Global de Período -->
+<section class="mf-filter-bar mf-fin-period-bar">
+  <div class="mf-tabs" role="navigation" aria-label="Período de análise financeira">
+    <a href="?periodo=todos" class="mf-tab {% if periodo == 'todos' %}active{% endif %}">Todo o Período</a>
+    <a href="?periodo=mes_atual" class="mf-tab {% if periodo == 'mes_atual' %}active{% endif %}">Mês Atual</a>
+    <a href="?periodo=30dias" class="mf-tab {% if periodo == '30dias' %}active{% endif %}">Últimos 30 Dias</a>
+    <a href="?periodo=trimestre" class="mf-tab {% if periodo == 'trimestre' %}active{% endif %}">Últimos 90 Dias</a>
+    <a href="?periodo=ano" class="mf-tab {% if periodo == 'ano' %}active{% endif %}">Este Ano</a>
   </div>
-  <div class="mf-kpi-card">
-    <span class="mf-kpi-icon amber" aria-hidden="true">R$</span>
-    <div>
-      <div class="mf-kpi-value">R$ {{ receitas_pendentes|floatformat:2 }}</div>
-      <div class="mf-kpi-label">Receitas Pendentes</div>
-    </div>
-  </div>
-  <div class="mf-kpi-card">
-    <span class="mf-kpi-icon red" aria-hidden="true">R$</span>
-    <div>
-      <div class="mf-kpi-value">R$ {{ despesas_pagas|floatformat:2 }}</div>
-      <div class="mf-kpi-label">Despesas Pagas</div>
-    </div>
-  </div>
-  <div class="mf-kpi-card">
-    <span class="mf-kpi-icon teal" aria-hidden="true">R$</span>
-    <div>
-      <div class="mf-kpi-value">R$ {{ saldo|floatformat:2 }}</div>
-      <div class="mf-kpi-label">Saldo Líquido em Caixa</div>
-    </div>
-  </div>
-</section>
 
-<section class="mf-filter-bar">
-  <form method="get" class="mf-filter-form">
-    <select name="tipo" class="mf-input" style="max-width: 170px;">
-      <option value="">Todos os tipos</option>
-      {% for cod, label in tipo_choices %}
-        <option value="{{ cod }}" {% if tipo == cod %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <select name="status" class="mf-input" style="max-width: 170px;">
-      <option value="">Todos os status</option>
-      {% for cod, label in status_choices %}
-        <option value="{{ cod }}" {% if status == cod %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <button type="submit" class="mf-btn mf-btn-outline">Filtrar</button>
+  <form method="get" class="mf-fin-date-form">
+    {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+    {% if forma %}<input type="hidden" name="forma" value="{{ forma }}">{% endif %}
+    {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    <span class="mf-fin-date-label">De</span>
+    <input type="date" name="data_inicio" value="{{ data_inicio }}" class="mf-input mf-fin-date-input" aria-label="Data inicial">
+    <span class="mf-fin-date-label">até</span>
+    <input type="date" name="data_fim" value="{{ data_fim }}" class="mf-input mf-fin-date-input" aria-label="Data final">
+    <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm">Aplicar</button>
+    <span class="mf-badge mf-badge-teal">{{ periodo_label }}</span>
   </form>
 </section>
 
-<section class="mf-card">
+<!-- Alerta de Contas em Atraso (Inadimplência / Vencidas) -->
+{% if total_atrasados_count > 0 %}
+<section class="mf-fin-alert-banner" role="alert">
+  <div class="mf-fin-alert-left">
+    <span class="mf-fin-alert-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    </span>
+    <div>
+      <div class="mf-fin-alert-title">
+        Atenção: {{ total_atrasados_count }} lançamento{{ total_atrasados_count|pluralize:"s" }} em atraso no período
+      </div>
+      <div class="mf-fin-alert-sub">
+        {% if qtd_receitas_atrasadas > 0 %}
+          <strong>{{ qtd_receitas_atrasadas }} receita{{ qtd_receitas_atrasadas|pluralize:"s" }} vencida{{ qtd_receitas_atrasadas|pluralize:"s" }} (R$ {{ receitas_atrasadas|floatformat:"2g" }})</strong>{% if media_dias_atraso > 0 %} &middot; atraso médio de {{ media_dias_atraso }} dia{{ media_dias_atraso|pluralize:"s" }}{% endif %}
+        {% endif %}
+        {% if qtd_receitas_atrasadas > 0 and qtd_despesas_atrasadas > 0 %} &nbsp;|&nbsp; {% endif %}
+        {% if qtd_despesas_atrasadas > 0 %}
+          <strong>{{ qtd_despesas_atrasadas }} despesa{{ qtd_despesas_atrasadas|pluralize:"s" }} vencida{{ qtd_despesas_atrasadas|pluralize:"s" }} (R$ {{ despesas_atrasadas|floatformat:"2g" }})</strong>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <a href="?periodo={{ periodo }}{% if data_inicio %}&data_inicio={{ data_inicio }}{% endif %}{% if data_fim %}&data_fim={{ data_fim }}{% endif %}&status=ATRASADO#extrato-lancamentos" class="mf-btn mf-btn-danger mf-btn-sm">
+    Ver contas em atraso &rarr;
+  </a>
+</section>
+{% endif %}
+
+<!-- Linha 1: 4 Indicadores Principais de Caixa e Rentabilidade -->
+<section class="mf-kpi-grid">
+  <div class="mf-kpi-card mf-fin-kpi-card">
+    <div class="mf-fin-kpi-top">
+      <span class="mf-kpi-icon green" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+          <polyline points="17 6 23 6 23 12" />
+        </svg>
+      </span>
+      <div class="mf-fin-kpi-body">
+        <div class="mf-fin-kpi-value">R$ {{ receitas_pagas|floatformat:"2g" }}</div>
+        <div class="mf-kpi-label">Receitas Recebidas (Caixa)</div>
+      </div>
+    </div>
+    <div class="mf-fin-kpi-meta">
+      <span>{{ qtd_receitas_pagas }} recebimento{{ qtd_receitas_pagas|pluralize:"s" }}</span>
+      {% if delta_receitas.tem_dado %}
+        <span class="mf-fin-delta {{ delta_receitas.classe }}">{{ delta_receitas.seta }} {{ delta_receitas.texto }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mf-kpi-card mf-fin-kpi-card">
+    <div class="mf-fin-kpi-top">
+      <span class="mf-kpi-icon red" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
+          <polyline points="17 18 23 18 23 12" />
+        </svg>
+      </span>
+      <div class="mf-fin-kpi-body">
+        <div class="mf-fin-kpi-value">R$ {{ despesas_pagas|floatformat:"2g" }}</div>
+        <div class="mf-kpi-label">Despesas Pagas</div>
+      </div>
+    </div>
+    <div class="mf-fin-kpi-meta">
+      <span>{{ qtd_despesas_pagas }} pagto{{ qtd_despesas_pagas|pluralize:"s" }} &middot; {{ indice_despesas|floatformat:1 }}% da receita</span>
+      {% if delta_despesas.tem_dado %}
+        <span class="mf-fin-delta {{ delta_despesas.classe }}">{{ delta_despesas.seta }} {{ delta_despesas.texto }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mf-kpi-card mf-fin-kpi-card">
+    <div class="mf-fin-kpi-top">
+      <span class="mf-kpi-icon {{ saldo_icon_cls }}" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <line x1="2" y1="10" x2="22" y2="10" />
+        </svg>
+      </span>
+      <div class="mf-fin-kpi-body">
+        <div class="mf-fin-kpi-value {{ saldo_val_cls }}">{{ saldo_fmt }}</div>
+        <div class="mf-kpi-label">Saldo Líquido Realizado</div>
+      </div>
+    </div>
+    <div class="mf-fin-kpi-meta">
+      <span>Margem líquida:</span>
+      <span class="mf-badge mf-badge-{{ margem_cor }}">{{ margem_liquida|floatformat:1 }}%</span>
+    </div>
+  </div>
+
+  <div class="mf-kpi-card mf-fin-kpi-card">
+    <div class="mf-fin-kpi-top">
+      <span class="mf-kpi-icon blue" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+      </span>
+      <div class="mf-fin-kpi-body">
+        <div class="mf-fin-kpi-value {{ saldo_projetado_val_cls }}">{{ saldo_projetado_fmt }}</div>
+        <div class="mf-kpi-label">Previsão de Caixa (Projetado)</div>
+      </div>
+    </div>
+    <div class="mf-fin-kpi-meta">
+      <span style="color: #15803d; font-weight: 600;">+R$ {{ receitas_pendentes|floatformat:"2g" }} a receber</span>
+      <span style="color: #b91c1c; font-weight: 600;">-R$ {{ despesas_pendentes|floatformat:"2g" }} a pagar</span>
+    </div>
+  </div>
+</section>
+
+<!-- Linha 2: 4 Indicadores de Desempenho, Adimplência e Risco -->
+<section class="mf-kpi-grid mf-fin-kpi-secondary">
+  <div class="mf-fin-stat-card">
+    <div class="mf-fin-stat-header">
+      <span class="mf-fin-stat-label">Ticket Médio (Receitas)</span>
+      <span class="mf-badge mf-badge-purple">{{ qtd_receitas_ativas }} ativ{{ qtd_receitas_ativas|pluralize:"a,as" }}</span>
+    </div>
+    <div class="mf-fin-stat-value">R$ {{ ticket_medio|floatformat:"2g" }}</div>
+    <div class="mf-fin-stat-sub">
+      {% if qtd_receitas_ativas > 0 %}
+        Mín: R$ {{ menor_receita|floatformat:"2g" }} &middot; Máx: R$ {{ maior_receita|floatformat:"2g" }}
+      {% else %}
+        Nenhuma receita ativa no período
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mf-fin-stat-card">
+    <div class="mf-fin-stat-header">
+      <span class="mf-fin-stat-label">Taxa de Recebimento</span>
+      <span class="mf-badge mf-badge-{{ taxa_recebimento_cor }}">Adimplência</span>
+    </div>
+    <div class="mf-fin-stat-value">{{ taxa_recebimento|floatformat:1 }}%</div>
+    <progress class="mf-fin-meter {{ taxa_recebimento_cor }}" value="{{ taxa_recebimento_css }}" max="100" aria-label="Taxa de recebimento"></progress>
+    <div class="mf-fin-stat-sub">
+      R$ {{ receitas_pendentes|floatformat:"2g" }} pendente{{ qtd_receitas_pendentes|pluralize:"s" }} ({{ qtd_receitas_pendentes }} título{{ qtd_receitas_pendentes|pluralize:"s" }})
+    </div>
+  </div>
+
+  <div class="mf-fin-stat-card">
+    <div class="mf-fin-stat-header">
+      <span class="mf-fin-stat-label">Inadimplência (Vencidas)</span>
+      <span class="mf-badge mf-badge-{{ inadimplencia_badge_cls }}">{{ taxa_inadimplencia|floatformat:1 }}%</span>
+    </div>
+    <div class="mf-fin-stat-value {{ inadimplencia_val_cls }}">
+      R$ {{ receitas_atrasadas|floatformat:"2g" }}
+    </div>
+    <div class="mf-fin-stat-sub">
+      {% if qtd_receitas_atrasadas > 0 %}
+        {{ qtd_receitas_atrasadas }} conta{{ qtd_receitas_atrasadas|pluralize:"s" }} vencida{{ qtd_receitas_atrasadas|pluralize:"s" }} &middot; média {{ media_dias_atraso }}d de atraso
+      {% else %}
+        Nenhuma receita em atraso no período
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mf-fin-stat-card">
+    <div class="mf-fin-stat-header">
+      <span class="mf-fin-stat-label">Cancelamentos &amp; Perdas</span>
+      <span class="mf-badge mf-badge-slate">{{ taxa_cancelamento|floatformat:1 }}%</span>
+    </div>
+    <div class="mf-fin-stat-value">R$ {{ receitas_canceladas|floatformat:"2g" }}</div>
+    <div class="mf-fin-stat-sub">
+      {{ qtd_receitas_canceladas }} receita{{ qtd_receitas_canceladas|pluralize:"s" }} cancelada{{ qtd_receitas_canceladas|pluralize:"s" }} &middot; A pagar: R$ {{ despesas_pendentes|floatformat:"2g" }}
+    </div>
+  </div>
+</section>
+
+<!-- Análises Visuais Linha 1: Evolução do Fluxo de Caixa + DRE Gerencial -->
+<div class="mf-grid-2-1 mf-fin-section-gap">
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <div>
+        <h2 class="mf-card-title">Evolução do Fluxo de Caixa Mensal</h2>
+        <div class="mf-cell-sub">Comparativo de receitas recebidas, despesas pagas e saldo líquido</div>
+      </div>
+      <div class="mf-fin-legend" aria-label="Legenda do gráfico">
+        <span class="mf-fin-legend-item"><span class="mf-fin-dot green"></span>Receitas</span>
+        <span class="mf-fin-legend-item"><span class="mf-fin-dot red"></span>Despesas</span>
+        <span class="mf-fin-legend-item"><span class="mf-fin-dot round teal"></span>Saldo Líquido</span>
+      </div>
+    </div>
+    <div class="mf-card-body">
+      <div class="mf-fin-chart-wrap" data-fin-chart>
+        <svg class="mf-fin-svg-chart" viewBox="0 0 {{ chart_mensal.vb_w }} {{ chart_mensal.vb_h }}" role="img" aria-label="Gráfico mensal de receitas, despesas e saldo líquido">
+          {% for tick in chart_mensal.y_ticks %}
+            <line
+              x1="{{ chart_mensal.pad_l }}"
+              x2="{{ chart_mensal.plot_right }}"
+              y1="{{ tick.y }}"
+              y2="{{ tick.y }}"
+              class="{% if tick.is_zero %}mf-fin-zero-line{% else %}mf-fin-grid-line{% endif %}"
+            />
+            <text x="56" y="{{ tick.y }}" dy="3.5" text-anchor="end" class="mf-fin-axis-text">{{ tick.label }}</text>
+          {% endfor %}
+
+          {% for p in chart_mensal.pontos %}
+            <g
+              class="mf-fin-bar-col"
+              data-fin-bar-col="1"
+              data-month="{{ p.label_longo }}"
+              data-rec="{{ p.receitas_fmt }}"
+              data-desp="{{ p.despesas_fmt }}"
+              data-saldo="{{ p.saldo_fmt }}"
+              data-saldo-pos="{% if p.saldo_positivo %}1{% else %}0{% endif %}"
+              data-pend="{{ p.pendentes_fmt }}"
+              data-margem="{{ p.margem|floatformat:1 }}"
+            >
+              <title>{{ p.label_longo }} — Receitas: {{ p.receitas_fmt }} | Despesas: {{ p.despesas_fmt }} | Saldo: {{ p.saldo_fmt }}</title>
+              <rect x="{{ p.slot_x }}" y="{{ chart_mensal.pad_t }}" width="{{ p.slot_w }}" height="{{ chart_mensal.plot_h }}" rx="6" class="mf-fin-col-bg" />
+              {% if p.receitas > 0 %}
+                <rect x="{{ p.rec_x }}" y="{{ p.rec_y }}" width="{{ p.bar_w }}" height="{{ p.rec_h }}" rx="3" class="mf-fin-bar-rec" />
+              {% endif %}
+              {% if p.despesas > 0 %}
+                <rect x="{{ p.desp_x }}" y="{{ p.desp_y }}" width="{{ p.bar_w }}" height="{{ p.desp_h }}" rx="3" class="mf-fin-bar-desp" />
+              {% endif %}
+              <text x="{{ p.cx }}" y="{{ chart_mensal.label_y }}" text-anchor="middle" class="mf-fin-axis-text">{{ p.label }}</text>
+            </g>
+          {% endfor %}
+
+          {% if chart_mensal.tem_dados %}
+            <polyline points="{{ chart_mensal.saldo_polyline }}" class="mf-fin-saldo-line" pointer-events="none" />
+            {% for p in chart_mensal.pontos %}
+              <circle cx="{{ p.cx }}" cy="{{ p.saldo_y }}" r="4" class="mf-fin-saldo-dot {% if not p.saldo_positivo %}is-neg{% endif %}" pointer-events="none" />
+            {% endfor %}
+          {% endif %}
+        </svg>
+
+        <div class="mf-fin-tooltip" data-fin-tooltip aria-hidden="true">
+          <div class="mf-fin-tt-title" data-tt-month>—</div>
+          <div class="mf-fin-tt-row"><span>Receitas Pagas</span><span class="mf-fin-tt-val is-pos" data-tt-rec>—</span></div>
+          <div class="mf-fin-tt-row"><span>Despesas Pagas</span><span class="mf-fin-tt-val is-neg" data-tt-desp>—</span></div>
+          <div class="mf-fin-tt-row"><span>A Receber</span><span class="mf-fin-tt-val" data-tt-pend>—</span></div>
+          <div class="mf-fin-tt-row"><span>Saldo Líquido</span><span class="mf-fin-tt-val" data-tt-saldo>—</span></div>
+          <div class="mf-fin-tt-row"><span>Margem</span><span class="mf-fin-tt-val" data-tt-margem>—</span></div>
+        </div>
+      </div>
+
+      <div class="mf-fin-chart-summary">
+        <div class="mf-fin-mini-box">
+          <div class="mf-fin-mini-label">Receita Média Mensal</div>
+          <div class="mf-fin-mini-val" style="color: #15803d;">R$ {{ chart_mensal.receita_media_mensal|floatformat:"2g" }}</div>
+        </div>
+        <div class="mf-fin-mini-box">
+          <div class="mf-fin-mini-label">Despesa Média Mensal</div>
+          <div class="mf-fin-mini-val" style="color: #b91c1c;">R$ {{ chart_mensal.despesa_media_mensal|floatformat:"2g" }}</div>
+        </div>
+        <div class="mf-fin-mini-box">
+          <div class="mf-fin-mini-label">Melhor Mês ({{ chart_mensal.meses_positivos }}/{{ chart_mensal.meses_ativos }} no azul)</div>
+          <div class="mf-fin-mini-val">
+            {% if chart_mensal.melhor_mes %}
+              {{ chart_mensal.melhor_mes.label }} &middot; {{ chart_mensal.melhor_mes.saldo_fmt }}
+            {% else %}
+              —
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DRE Gerencial Simplificado -->
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <div>
+        <h2 class="mf-card-title">DRE Gerencial &amp; Saúde do Caixa</h2>
+        <div class="mf-cell-sub">Demonstrativo simplificado do período selecionado</div>
+      </div>
+    </div>
+    <div class="mf-card-body">
+      <div class="mf-fin-dre-list">
+        <div class="mf-fin-dre-row">
+          <span>(+) Receita Bruta Faturada</span>
+          <span class="mf-fin-dre-val">R$ {{ receita_bruta_faturada|floatformat:"2g" }}</span>
+        </div>
+        <div class="mf-fin-dre-row is-sub">
+          <span>(&minus;) Cancelamentos / Estornos</span>
+          <span class="mf-fin-dre-val neg">-R$ {{ receitas_canceladas|floatformat:"2g" }}</span>
+        </div>
+        <div class="mf-fin-dre-row is-subtotal">
+          <span>(=) Receita Líquida Faturada</span>
+          <span class="mf-fin-dre-val">R$ {{ receita_liquida_faturada|floatformat:"2g" }}</span>
+        </div>
+        <div class="mf-fin-dre-row is-sub">
+          <span>&bull; Recebida em caixa</span>
+          <span class="mf-fin-dre-val pos">R$ {{ receitas_pagas|floatformat:"2g" }}</span>
+        </div>
+        <div class="mf-fin-dre-row is-sub">
+          <span>&bull; Pendente a receber</span>
+          <span class="mf-fin-dre-val warn">R$ {{ receitas_pendentes|floatformat:"2g" }}</span>
+        </div>
+        <div class="mf-fin-dre-row">
+          <span>(&minus;) Despesas Pagas</span>
+          <span class="mf-fin-dre-val neg">-R$ {{ despesas_pagas|floatformat:"2g" }}</span>
+        </div>
+        <div class="mf-fin-dre-row is-sub">
+          <span>(&minus;) Despesas a Pagar (Provisionadas)</span>
+          <span class="mf-fin-dre-val warn">-R$ {{ despesas_pendentes|floatformat:"2g" }}</span>
+        </div>
+        <div class="mf-fin-dre-row is-total">
+          <span>(=) Resultado Realizado (Caixa)</span>
+          <span class="mf-fin-dre-val {{ saldo_dre_cls }}">{{ saldo_fmt }}</span>
+        </div>
+        <div class="mf-fin-dre-row is-subtotal">
+          <span>(=) Resultado Projetado</span>
+          <span class="mf-fin-dre-val {{ saldo_projetado_dre_cls }}">{{ saldo_projetado_fmt }}</span>
+        </div>
+      </div>
+
+      <div class="mf-fin-health-strip">
+        <div class="mf-fin-health-pill">
+          <div class="mf-fin-health-pill-label">Margem Líquida</div>
+          <div class="mf-fin-health-pill-val {{ margem_text_cls }}">{{ margem_liquida|floatformat:1 }}%</div>
+        </div>
+        <div class="mf-fin-health-pill">
+          <div class="mf-fin-health-pill-label">Cobertura Rec/Desp</div>
+          <div class="mf-fin-health-pill-val">
+            {% if razao_cobertura is not None %}{{ razao_cobertura|floatformat:1 }}x{% else %}&mdash;{% endif %}
+          </div>
+        </div>
+        <div class="mf-fin-health-pill">
+          <div class="mf-fin-health-pill-label">Prazo Médio (PMR)</div>
+          <div class="mf-fin-health-pill-val">{{ pmr_label }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Análises Visuais Linha 2: Formas de Pagamento + Categorias (Centros de Custo) -->
+<div class="mf-grid-1-1 mf-fin-section-gap">
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <div>
+        <h2 class="mf-card-title">Recebimentos por Forma de Pagamento</h2>
+        <div class="mf-cell-sub">Distribuição do mix de pagamento da clínica</div>
+      </div>
+      <span class="mf-badge mf-badge-teal">{{ formas_pagamento.base_label }}</span>
+    </div>
+    <div class="mf-card-body">
+      {% if formas_pagamento.itens %}
+        <div class="mf-fin-donut-layout" data-fin-donut>
+          <div class="mf-fin-donut-box">
+            <svg class="mf-fin-donut-svg" viewBox="0 0 180 180" role="img" aria-label="Gráfico de rosca de formas de pagamento">
+              <circle cx="90" cy="90" r="{{ formas_pagamento.raio }}" fill="none" stroke="#f1f5f9" stroke-width="20" />
+              {% for f in formas_pagamento.itens %}
+                <circle
+                  cx="90"
+                  cy="90"
+                  r="{{ formas_pagamento.raio }}"
+                  fill="none"
+                  stroke="{{ f.cor }}"
+                  stroke-width="20"
+                  stroke-dasharray="{{ f.dash_array }}"
+                  stroke-dashoffset="{{ f.dash_offset }}"
+                  class="mf-fin-donut-slice"
+                  data-donut-code="{{ f.codigo }}"
+                  data-donut-val="{{ f.total_fmt }}"
+                  data-donut-label="{{ f.label }} ({{ f.pct|floatformat:1 }}%)"
+                >
+                  <title>{{ f.label }}: {{ f.total_fmt }} ({{ f.pct|floatformat:1 }}%)</title>
+                </circle>
+              {% endfor %}
+            </svg>
+            <div class="mf-fin-donut-center">
+              <div class="mf-fin-donut-center-val" data-donut-val data-default-val="{{ formas_pagamento.total_fmt }}">{{ formas_pagamento.total_fmt }}</div>
+              <div class="mf-fin-donut-center-label" data-donut-label data-default-label="{{ formas_pagamento.base_label }}">{{ formas_pagamento.base_label }}</div>
+            </div>
+          </div>
+
+          <div class="mf-fin-breakdown-list">
+            {% for f in formas_pagamento.itens %}
+              <div
+                class="mf-fin-breakdown-item"
+                data-donut-code="{{ f.codigo }}"
+                data-donut-val="{{ f.total_fmt }}"
+                data-donut-label="{{ f.label }} ({{ f.pct|floatformat:1 }}%)"
+              >
+                <div class="mf-fin-breakdown-row">
+                  <span class="mf-fin-breakdown-name">
+                    <span class="mf-fin-dot round {{ f.badge }}"></span>
+                    {{ f.label }}
+                    <span class="mf-cell-sub">({{ f.qtd }})</span>
+                  </span>
+                  <span class="mf-fin-breakdown-nums">
+                    <strong>R$ {{ f.total|floatformat:"2g" }}</strong>
+                    <span class="mf-fin-pct">{{ f.pct|floatformat:1 }}%</span>
+                  </span>
+                </div>
+                <progress class="mf-fin-meter {{ f.badge }}" value="{{ f.pct_css }}" max="100" aria-label="{{ f.label }}"></progress>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="mf-empty">Nenhuma receita registrada no período selecionado.</div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Distribuição por Categorias (Receitas e Despesas) -->
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <div>
+        <h2 class="mf-card-title">Categorias Financeiras (Centro de Custos)</h2>
+        <div class="mf-cell-sub">De onde vêm as receitas e para onde vão as despesas</div>
+      </div>
+    </div>
+    <div class="mf-card-body">
+      <div class="mf-fin-cat-split">
+        <div>
+          <div class="mf-fin-subhead">
+            <span>Origens de Receita</span>
+            <span style="color: #15803d;">R$ {{ categorias_receita.total|floatformat:"2g" }}</span>
+          </div>
+          {% if categorias_receita.itens %}
+            <div class="mf-fin-breakdown-list">
+              {% for c in categorias_receita.itens %}
+                <div class="mf-fin-breakdown-item">
+                  <div class="mf-fin-breakdown-row">
+                    <span class="mf-fin-breakdown-name">{{ c.label }} <span class="mf-cell-sub">({{ c.qtd }})</span></span>
+                    <span class="mf-fin-breakdown-nums">
+                      <strong>R$ {{ c.total|floatformat:"2g" }}</strong>
+                      <span class="mf-fin-pct">{{ c.pct|floatformat:1 }}%</span>
+                    </span>
+                  </div>
+                  <progress class="mf-fin-meter green" value="{{ c.pct_css }}" max="100" aria-label="{{ c.label }}"></progress>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="mf-cell-sub">Nenhuma receita ativa no período.</div>
+          {% endif %}
+        </div>
+
+        <div>
+          <div class="mf-fin-subhead">
+            <span>Centros de Despesa</span>
+            <span style="color: #b91c1c;">R$ {{ categorias_despesa.total|floatformat:"2g" }}</span>
+          </div>
+          {% if categorias_despesa.itens %}
+            <div class="mf-fin-breakdown-list">
+              {% for c in categorias_despesa.itens %}
+                <div class="mf-fin-breakdown-item">
+                  <div class="mf-fin-breakdown-row">
+                    <span class="mf-fin-breakdown-name">{{ c.label }} <span class="mf-cell-sub">({{ c.qtd }})</span></span>
+                    <span class="mf-fin-breakdown-nums">
+                      <strong>R$ {{ c.total|floatformat:"2g" }}</strong>
+                      <span class="mf-fin-pct">{{ c.pct|floatformat:1 }}%</span>
+                    </span>
+                  </div>
+                  <progress class="mf-fin-meter red" value="{{ c.pct_css }}" max="100" aria-label="{{ c.label }}"></progress>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="mf-cell-sub">Nenhuma despesa ativa no período.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Análises Visuais Linha 3: Inteligência Clínica (Profissionais, Convênios e Aging) -->
+<div class="mf-grid-1-1 mf-fin-section-gap">
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <div>
+        <h2 class="mf-card-title">Faturamento por Profissional / Especialidade</h2>
+        <div class="mf-cell-sub">Produção financeira vinculada às consultas e receitas diretas</div>
+      </div>
+      <span class="mf-badge mf-badge-blue">Total: R$ {{ faturamento_profissionais.total|floatformat:"2g" }}</span>
+    </div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Profissional</th>
+            <th>Qtd.</th>
+            <th>Recebido</th>
+            <th>Ticket Médio</th>
+            <th style="min-width: 115px;">Participação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for prof in faturamento_profissionais.itens %}
+            <tr>
+              <td>
+                <div class="mf-cell-title">{{ prof.nome }}</div>
+                <div class="mf-cell-sub">
+                  {{ prof.especialidade }}
+                  {% if prof.pendente > 0 %}
+                    &middot; <span style="color: #b45309;">R$ {{ prof.pendente|floatformat:"2g" }} pend.</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td><strong>{{ prof.qtd }}</strong></td>
+              <td><span class="mf-fin-val-rec">R$ {{ prof.recebido|floatformat:"2g" }}</span></td>
+              <td>R$ {{ prof.ticket_medio|floatformat:"2g" }}</td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <progress class="mf-fin-meter teal" style="flex: 1;" value="{{ prof.pct_css }}" max="100" aria-label="Participação de {{ prof.nome }}"></progress>
+                  <span class="mf-fin-pct">{{ prof.pct|floatformat:1 }}%</span>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="mf-empty">Nenhuma receita registrada no período.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Particular vs Convênios + Aging de Recebíveis -->
+  <section class="mf-card">
+    <div class="mf-card-header">
+      <div>
+        <h2 class="mf-card-title">Particular vs. Convênios &amp; Vencimentos (Aging)</h2>
+        <div class="mf-cell-sub">Origem dos pacientes faturados e calendário de recebíveis</div>
+      </div>
+    </div>
+    <div class="mf-card-body">
+      <div class="mf-fin-subhead">
+        <span>Receita por Convênio / Particular</span>
+        <span>R$ {{ faturamento_convenios.total|floatformat:"2g" }}</span>
+      </div>
+      {% if faturamento_convenios.itens %}
+        <div class="mf-fin-breakdown-list">
+          {% for conv in faturamento_convenios.itens %}
+            <div class="mf-fin-breakdown-item">
+              <div class="mf-fin-breakdown-row">
+                <span class="mf-fin-breakdown-name">
+                  <span class="mf-badge {% if conv.is_particular %}mf-badge-teal{% else %}mf-badge-blue{% endif %}">{{ conv.nome }}</span>
+                  <span class="mf-cell-sub">{{ conv.qtd }} lançamento{{ conv.qtd|pluralize:"s" }}</span>
+                </span>
+                <span class="mf-fin-breakdown-nums">
+                  <strong>R$ {{ conv.total|floatformat:"2g" }}</strong>
+                  <span class="mf-fin-pct">{{ conv.pct|floatformat:1 }}%</span>
+                </span>
+              </div>
+              <progress class="mf-fin-meter {% if conv.is_particular %}teal{% else %}blue{% endif %}" value="{{ conv.pct_css }}" max="100" aria-label="{{ conv.nome }}"></progress>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="mf-cell-sub">Nenhuma receita ativa no período.</div>
+      {% endif %}
+
+      <hr class="mf-fin-divider">
+
+      <div class="mf-fin-subhead">
+        <span>Aging de Contas a Receber (Pendentes)</span>
+        <span style="color: #b45309;">R$ {{ aging_recebiveis.total|floatformat:"2g" }}</span>
+      </div>
+      <div class="mf-fin-breakdown-list">
+        {% for f in aging_recebiveis.faixas %}
+          <div class="mf-fin-breakdown-item">
+            <div class="mf-fin-breakdown-row">
+              <span class="mf-fin-breakdown-name">
+                <span class="mf-badge mf-badge-{{ f.badge }}">{{ f.label }}</span>
+                <span class="mf-cell-sub">{{ f.qtd }} título{{ f.qtd|pluralize:"s" }}</span>
+              </span>
+              <span class="mf-fin-breakdown-nums">
+                <strong>R$ {{ f.valor|floatformat:"2g" }}</strong>
+                <span class="mf-fin-pct">{{ f.pct|floatformat:1 }}%</span>
+              </span>
+            </div>
+            <progress class="mf-fin-meter {{ f.badge }}" value="{{ f.pct_css }}" max="100" aria-label="{{ f.label }}"></progress>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Filtros e Extrato Detalhado de Lançamentos -->
+<section class="mf-card" id="extrato-lancamentos">
+  <div class="mf-card-header">
+    <div>
+      <h2 class="mf-card-title">Extrato de Lançamentos ({{ resumo_tabela.qtd }})</h2>
+      <div class="mf-cell-sub">Filtre, dê baixa em pagamentos ou edite registros individuais</div>
+    </div>
+    <div class="mf-fin-table-summary">
+      <span class="mf-badge mf-badge-green">Receitas: R$ {{ resumo_tabela.receitas|floatformat:"2g" }}</span>
+      <span class="mf-badge mf-badge-red">Despesas: R$ {{ resumo_tabela.despesas|floatformat:"2g" }}</span>
+      <span class="mf-badge mf-badge-teal">Líquido: {{ resumo_tabela.liquido_fmt }}</span>
+    </div>
+  </div>
+
+  <div style="padding: 12px 16px; border-bottom: 1px solid var(--mf-border); background: var(--mf-surface-subtle);">
+    <form method="get" action="#extrato-lancamentos" class="mf-filter-form">
+      <input type="hidden" name="periodo" value="{{ periodo }}">
+      {% if data_inicio %}<input type="hidden" name="data_inicio" value="{{ data_inicio }}">{% endif %}
+      {% if data_fim %}<input type="hidden" name="data_fim" value="{{ data_fim }}">{% endif %}
+
+      <select name="tipo" class="mf-input" style="max-width: 150px;" aria-label="Filtrar por tipo">
+        <option value="">Todos os tipos</option>
+        {% for cod, label in tipo_choices %}
+          <option value="{{ cod }}" {% if tipo == cod %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="status" class="mf-input" style="max-width: 165px;" aria-label="Filtrar por status">
+        <option value="">Todos os status</option>
+        <option value="ATRASADO" {% if status == 'ATRASADO' %}selected{% endif %}>Em Atraso (Vencidos)</option>
+        {% for cod, label in status_choices %}
+          <option value="{{ cod }}" {% if status == cod %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="categoria" class="mf-input" style="max-width: 205px;" aria-label="Filtrar por categoria">
+        <option value="">Todas as categorias</option>
+        <optgroup label="Receitas">
+          {% for cod, label in categoria_receita_choices %}
+            <option value="{{ cod }}" {% if categoria == cod %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </optgroup>
+        <optgroup label="Despesas">
+          {% for cod, label in categoria_despesa_choices %}
+            <option value="{{ cod }}" {% if categoria == cod %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </optgroup>
+      </select>
+
+      <select name="forma" class="mf-input" style="max-width: 175px;" aria-label="Filtrar por forma de pagamento">
+        <option value="">Todas as formas</option>
+        {% for cod, label in forma_choices %}
+          <option value="{{ cod }}" {% if forma == cod %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <input type="text" name="q" value="{{ q }}" class="mf-input" style="max-width: 210px;" placeholder="Buscar descrição, paciente...">
+
+      <button type="submit" class="mf-btn mf-btn-outline">Filtrar</button>
+      {% if tem_filtros %}
+        <a href="?periodo={{ periodo }}{% if data_inicio %}&data_inicio={{ data_inicio }}{% endif %}{% if data_fim %}&data_fim={{ data_fim }}{% endif %}#extrato-lancamentos" class="mf-btn mf-btn-soft mf-btn-sm">Limpar</a>
+      {% endif %}
+    </form>
+  </div>
+
   <div class="mf-table-wrap">
     <table class="mf-table">
       <thead>
         <tr>
-          <th>Data</th>
-          <th>Descrição</th>
+          <th>Vencimento / Pagto</th>
+          <th>Descrição &amp; Categoria</th>
           <th>Tipo / Forma</th>
           <th>Valor</th>
           <th>Status</th>
@@ -75,19 +708,49 @@
       <tbody>
         {% for l in lancamentos %}
         <tr>
-          <td>{{ l.data_vencimento|date:"d/m/Y" }}</td>
+          <td>
+            <div class="mf-cell-title">{{ l.data_vencimento|date:"d/m/Y" }}</div>
+            {% if l.status == 'PAGO' and l.data_pagamento %}
+              <div class="mf-cell-sub">Pago em {{ l.data_pagamento|date:"d/m/Y" }}</div>
+            {% elif l.esta_atrasado %}
+              <div class="mf-cell-sub" style="color: #b91c1c; font-weight: 700;">Atrasado há {{ l.dias_atraso }}d</div>
+            {% endif %}
+          </td>
           <td>
             <div class="mf-cell-title">{{ l.descricao }}</div>
-            {% if l.paciente %}<div class="mf-cell-sub">Paciente: {{ l.paciente.nome_completo }}</div>{% endif %}
+            <div class="mf-tags-wrap" style="margin-top: 4px;">
+              <span class="mf-badge mf-badge-slate">{{ l.get_categoria_display }}</span>
+              {% if l.paciente %}
+                <span class="mf-cell-sub">
+                  Paciente: <a href="{% url 'paciente_detalhe' l.paciente.pk %}">{{ l.paciente.nome_completo }}</a>
+                </span>
+              {% endif %}
+              {% if l.agendamento and l.agendamento.profissional %}
+                <span class="mf-cell-sub">&middot; {{ l.agendamento.profissional.get_full_name|default:l.agendamento.profissional.username }}</span>
+              {% endif %}
+            </div>
+            {% if l.observacoes %}
+              <div class="mf-cell-sub">{{ l.observacoes|truncatechars:85 }}</div>
+            {% endif %}
           </td>
           <td>
             <span class="mf-badge {% if l.tipo == 'RECEITA' %}mf-badge-green{% else %}mf-badge-red{% endif %}">{{ l.get_tipo_display }}</span>
-            <span class="mf-cell-sub" style="margin-left: 6px;">{{ l.get_forma_pagamento_display }}</span>
+            <div class="mf-cell-sub" style="margin-top: 4px;">{{ l.get_forma_pagamento_display }}</div>
           </td>
-          <td><strong>R$ {{ l.valor|floatformat:2 }}</strong></td>
+          <td>
+            {% if l.status == 'CANCELADO' %}
+              <span class="mf-fin-val-cancel">R$ {{ l.valor|floatformat:"2g" }}</span>
+            {% elif l.tipo == 'RECEITA' %}
+              <span class="mf-fin-val-rec">+ R$ {{ l.valor|floatformat:"2g" }}</span>
+            {% else %}
+              <span class="mf-fin-val-desp">- R$ {{ l.valor|floatformat:"2g" }}</span>
+            {% endif %}
+          </td>
           <td>
             {% if l.status == 'PAGO' %}
               <span class="mf-badge mf-badge-green">Pago</span>
+            {% elif l.esta_atrasado %}
+              <span class="mf-badge mf-badge-red">Em Atraso</span>
             {% elif l.status == 'PENDENTE' %}
               <span class="mf-badge mf-badge-amber">Pendente</span>
             {% else %}
@@ -100,24 +763,36 @@
                 <form method="post" action="{% url 'financeiro_status' l.pk %}" class="mf-inline-form">
                   {% csrf_token %}
                   <input type="hidden" name="status" value="PAGO">
-                  <button type="submit" class="mf-btn mf-btn-success mf-btn-sm">Confirmar Pagamento</button>
+                  <input type="hidden" name="next" value="/financeiro/{% if query_string %}?{{ query_string }}{% endif %}#extrato-lancamentos">
+                  <button type="submit" class="mf-btn mf-btn-success mf-btn-sm">Confirmar Pagto</button>
                 </form>
                 <form method="post" action="{% url 'financeiro_status' l.pk %}" class="mf-inline-form">
                   {% csrf_token %}
                   <input type="hidden" name="status" value="CANCELADO">
+                  <input type="hidden" name="next" value="/financeiro/{% if query_string %}?{{ query_string }}{% endif %}#extrato-lancamentos">
                   <button type="submit" class="mf-btn mf-btn-danger mf-btn-sm">Cancelar</button>
                 </form>
-              {% else %}
-                <span class="mf-cell-sub">—</span>
+              {% elif l.status == 'CANCELADO' %}
+                <form method="post" action="{% url 'financeiro_status' l.pk %}" class="mf-inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="PENDENTE">
+                  <input type="hidden" name="next" value="/financeiro/{% if query_string %}?{{ query_string }}{% endif %}#extrato-lancamentos">
+                  <button type="submit" class="mf-btn mf-btn-soft mf-btn-sm">Reabrir</button>
+                </form>
               {% endif %}
+              <a href="{% url 'financeiro_editar' l.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Editar</a>
             </div>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="mf-empty">Nenhum lançamento financeiro registrado.</td></tr>
+        <tr><td colspan="6" class="mf-empty">Nenhum lançamento financeiro encontrado para os filtros selecionados.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/medflow_financeiro.js' %}" defer></script>
 {% endblock %}
