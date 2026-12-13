@@ -913,9 +913,11 @@ def calcular_estatisticas_financeiras(
         if pmr_dias == 0:
             pmr_label = 'No vencimento (0d)'
         elif pmr_dias < 0:
-            pmr_label = f'{abs(pmr_dias):.1f}d antecipado'.replace('.', ',')
+            pmr_num = f'{abs(pmr_dias):.1f}'.replace('.', ',')
+            pmr_label = f'{pmr_num}d antecipado'
         else:
-            pmr_label = f'+{pmr_dias:.1f}d após venc.'.replace('.', ',')
+            pmr_num = f'{pmr_dias:.1f}'.replace('.', ',')
+            pmr_label = f'+{pmr_num}d após venc.'
     else:
         pmr_dias = None
         pmr_label = '—'
