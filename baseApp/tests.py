@@ -132,7 +132,7 @@ class MedFlowTests(TestCase):
         self.assertEqual(RegistroProntuario.objects.count(), 1)
         self.assertIn(self.doenca_has, self.paciente.doencas.all())
 
-    # 4. Proteção CSRF ativa
+    # 4. Proteção CSRF ativa (incluindo login atrás de proxy reverso HTTPS em deploy)
     def test_csrf_obrigatorio_em_post(self):
         csrf_client = Client(enforce_csrf_checks=True)
         csrf_client.login(username='admin_test', password='Password@1234')
@@ -141,6 +141,67 @@ class MedFlowTests(TestCase):
             {'nome': 'SemCSRF', 'cor': 'red'},
         )
         self.assertEqual(resp.status_code, 403)
+
+    @override_settings(
+        ALLOWED_HOSTS=['127.0.0.1', 'localhost', 'testserver', 'medflow.example.com'],
+        CSRF_TRUSTED_ORIGINS=['https://medflow.example.com'],
+    )
+    def test_login_admin_e_painel_com_csrf_em_deploy_https_proxy(self):
+        csrf_client = Client(enforce_csrf_checks=True)
+        proxy_headers = {
+            'HTTP_HOST': 'medflow.example.com',
+            'HTTP_X_FORWARDED_PROTO': 'https',
+            'HTTP_ORIGIN': 'https://medflow.example.com',
+        }
+
+        # Login no MedFlow (/entrar/) com conta admin via proxy HTTPS
+        get_login = csrf_client.get(reverse('login'), **proxy_headers)
+        self.assertEqual(get_login.status_code, 200)
+        token = csrf_client.cookies['csrftoken'].value
+        post_login = csrf_client.post(
+            reverse('login'),
+            {'username': 'admin_test', 'password': 'Password@1234', 'csrfmiddlewaretoken': token},
+            HTTP_REFERER='https://medflow.example.com/entrar/',
+            **proxy_headers,
+        )
+        self.assertEqual(post_login.status_code, 302)
+        self.assertEqual(post_login.url, reverse('painel'))
+
+        # Login no Django Admin (/admin/login/) com conta admin via proxy HTTPS
+        admin_client = Client(enforce_csrf_checks=True)
+        get_admin = admin_client.get('/admin/login/?next=/admin/', **proxy_headers)
+        self.assertEqual(get_admin.status_code, 200)
+        admin_token = admin_client.cookies['csrftoken'].value
+        post_admin = admin_client.post(
+            '/admin/login/',
+            {
+                'username': 'admin_test',
+                'password': 'Password@1234',
+                'next': '/admin/',
+                'csrfmiddlewaretoken': admin_token,
+            },
+            HTTP_REFERER='https://medflow.example.com/admin/login/?next=/admin/',
+            **proxy_headers,
+        )
+        self.assertEqual(post_admin.status_code, 302)
+        self.assertEqual(post_admin.url, '/admin/')
+
+        # Mesmo sem X-Forwarded-Proto, CSRF_TRUSTED_ORIGINS autoriza o login
+        no_proto_client = Client(enforce_csrf_checks=True)
+        no_proto_headers = {
+            'HTTP_HOST': 'medflow.example.com',
+            'HTTP_ORIGIN': 'https://medflow.example.com',
+        }
+        get_np = no_proto_client.get(reverse('login'), **no_proto_headers)
+        self.assertEqual(get_np.status_code, 200)
+        np_token = no_proto_client.cookies['csrftoken'].value
+        post_np = no_proto_client.post(
+            reverse('login'),
+            {'username': 'admin_test', 'password': 'Password@1234', 'csrfmiddlewaretoken': np_token},
+            **no_proto_headers,
+        )
+        self.assertEqual(post_np.status_code, 302)
+        self.assertEqual(post_np.url, reverse('painel'))
 
     # 5. Edição de Descrição e Tags (ex: Hipertenso) no perfil do paciente
     def test_editar_descricao_e_tags_paciente(self):
