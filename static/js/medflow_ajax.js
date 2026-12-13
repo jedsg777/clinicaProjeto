@@ -1,6 +1,17 @@
 (function () {
   "use strict";
 
+  function getCookie(name) {
+    const cookies = document.cookie ? document.cookie.split(";") : [];
+    for (let i = 0; i < cookies.length; i++) {
+      const part = cookies[i].trim();
+      if (part.startsWith(name + "=")) {
+        return decodeURIComponent(part.slice(name.length + 1));
+      }
+    }
+    return "";
+  }
+
   function getCsrfToken(pickerEl) {
     const form = pickerEl.closest("form");
     if (form) {
@@ -8,7 +19,8 @@
       if (tokenInput) return tokenInput.value;
     }
     const anyToken = document.querySelector('input[name="csrfmiddlewaretoken"]');
-    return anyToken ? anyToken.value : "";
+    if (anyToken) return anyToken.value;
+    return getCookie("csrftoken");
   }
 
   function initPicker(pickerEl) {
