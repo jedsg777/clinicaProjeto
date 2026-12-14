@@ -1,0 +1,523 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{indentfirst}
+\usepackage{placeins}
+\usepackage{url}
+\usepackage[hidelinks,pdftitle={MedFlow: Plataforma Web On-Premise de Gestao Clinica, Operacional e Financeira},pdfauthor={Joao Emanuel de Souza Gomes}]{hyperref}
+
+% ==========================================================================
+% Configuracao de pagina e margens ABNT (A4: sup/esq 3cm, inf/dir 2cm)
+% ==========================================================================
+\pdfpagewidth=210mm
+\pdfpageheight=297mm
+\setlength{\hoffset}{-1in}
+\setlength{\voffset}{-1in}
+\setlength{\oddsidemargin}{30mm}
+\setlength{\evensidemargin}{30mm}
+\setlength{\topmargin}{18mm}
+\setlength{\headheight}{8mm}
+\setlength{\headsep}{4mm}
+\setlength{\textwidth}{160mm}
+\setlength{\textheight}{247mm}
+\setlength{\footskip}{10mm}
+\setlength{\parindent}{12.5mm}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2.5em}
+\linespread{1.35}
+
+% Rotulos em portugues (sem dependencia externa de babel-portuges)
+\renewcommand{\contentsname}{Sumário}
+\renewcommand{\listfigurename}{Lista de Figuras}
+\renewcommand{\listtablename}{Lista de Tabelas}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\refname}{REFERÊNCIAS}
+
+% Cabecalho ABNT (numero de pagina no canto superior direito nas paginas textuais)
+\makeatletter
+\def\ps@abnttextual{%
+  \def\@oddhead{\hfil\small\thepage}%
+  \def\@evenhead{\hfil\small\thepage}%
+  \def\@oddfoot{}%
+  \def\@evenfoot{}%
+}
+% Secoes no estilo ABNT
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {18pt plus 4pt minus 2pt}{10pt plus 2pt}{\normalfont\fontsize{12}{14}\bfseries\MakeUppercase}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {14pt plus 3pt minus 2pt}{6pt plus 2pt}{\normalfont\fontsize{12}{14}\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {12pt plus 2pt minus 2pt}{4pt plus 1pt}{\normalfont\fontsize{12}{14}\bfseries}}
+% Legendas no padrao ABNT (Figura X -- Titulo.)
+\long\def\@makecaption#1#2{%
+  \vskip 6pt
+  \sbox\@tempboxa{\small #1 -- #2}%
+  \ifdim \wd\@tempboxa >\hsize
+    {\small\linespread{1.0}\selectfont #1 -- #2\par}
+  \else
+    \global \@minipagefalse
+    \hb@xt@\hsize{\hfil\box\@tempboxa\hfil}%
+  \fi
+  \vskip 4pt}
+\makeatother
+
+% Auxiliar para figuras com moldura sutil e fonte ABNT
+\definecolor{mfBorder}{RGB}{212,220,228}
+\newcommand{\figmedflow}[4][0.94\textwidth]{%
+  \begin{figure}[!htbp]
+    \centering
+    \caption{#3}
+    \label{#4}
+    \vspace{4pt}
+    \fcolorbox{mfBorder}{white}{\includegraphics[width=#1,height=0.58\textheight,keepaspectratio]{#2}}
+    \par\vspace{4pt}
+    {\footnotesize\linespread{1.0}\selectfont Fonte: Elaboração própria (2026).\par}
+  \end{figure}
+}
+
+% Caminho das imagens e diagramas
+\graphicspath{{figuras/}{../prototipos/imagens/}}
+
+\begin{document}
+\pagestyle{empty}
+
+% ==========================================================================
+% CAPA
+% ==========================================================================
+\thispagestyle{empty}
+\begin{center}
+  {\normalsize
+    INSTITUTO FEDERAL DE EDUCAÇÃO, CIÊNCIA E TECNOLOGIA DO RIO GRANDE DO NORTE\\
+    CAMPUS SÃO PAULO DO POTENGI\par}
+  \vspace{3.5cm}
+  {\normalsize JOÃO EMANUEL DE SOUZA GOMES\par}
+  \vspace{4.2cm}
+  {\normalsize\bfseries
+    MEDFLOW: PLATAFORMA \textit{WEB ON-PREMISE} DE GESTÃO CLÍNICA,\\
+    OPERACIONAL E FINANCEIRA PARA CONSULTÓRIOS E CLÍNICAS\par}
+  \vfill
+  {\normalsize SÃO PAULO DO POTENGI\\2026\par}
+\end{center}
+\clearpage
+
+% ==========================================================================
+% FOLHA DE ROSTO
+% ==========================================================================
+\thispagestyle{empty}
+\begin{center}
+  {\normalsize JOÃO EMANUEL DE SOUZA GOMES\par}
+  \vspace{4.2cm}
+  {\normalsize\bfseries
+    MEDFLOW: PLATAFORMA \textit{WEB ON-PREMISE} DE GESTÃO CLÍNICA,\\
+    OPERACIONAL E FINANCEIRA PARA CONSULTÓRIOS E CLÍNICAS\par}
+\end{center}
+\vspace{2.6cm}
+\hfill
+\begin{minipage}{0.52\textwidth}
+  \linespread{1.05}\selectfont\small
+  Relatório de Prática Profissional apresentado ao Curso Técnico Integrado em Informática para Internet do Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Norte, em cumprimento às exigências legais como requisito parcial à obtenção do título de Técnico em Informática para Internet.
+\end{minipage}
+\vfill
+\begin{center}
+  {\normalsize SÃO PAULO DO POTENGI\\2026\par}
+\end{center}
+\clearpage
+
+% ==========================================================================
+% RESUMO
+% ==========================================================================
+\thispagestyle{empty}
+\begin{center}
+  {\normalsize\bfseries RESUMO\par}
+\end{center}
+\vspace{10pt}
+\noindent
+Este relatório apresenta o desenvolvimento, a validação e a documentação do \textbf{MedFlow}, uma plataforma \textit{Web} de arquitetura \textit{on-premise} construída com a linguagem Python e o \textit{framework} Django, voltada à gestão clínica, operacional e financeira de pequenos consultórios e clínicas médicas da região do Potengi. A iniciativa surge da constatação de que as soluções comerciais disponíveis priorizam grandes redes hospitalares, apresentando custos recorrentes elevados, dependência constante de servidores em nuvem de terceiros e fluxos engessados para equipes enxutas. Em contrapartida, controles manuais em cadernos e planilhas ocasionam choques de horários, sobreposição no uso de salas e equipamentos médicos, fragilidades no acompanhamento financeiro e ausência de um prontuário centralizado e seguro. O MedFlow soluciona esses problemas operando em servidor local com banco de dados relacional SQLite (\texttt{db.sqlite3}), garantindo autonomia operacional e conformidade com a Lei Geral de Proteção de Dados Pessoais (LGPD). O sistema integra cadastro de pacientes com validação e mascaramento de CPF, descrição clínica e \textit{tags} pesquisáveis via AJAX (como \textit{Hipertenso} e \textit{Diabético}), Prontuário Eletrônico do Paciente (PEP), anexos autenticados em PDF e imagem, cronograma de agendamentos com bloqueio automático de conflitos de profissional, sala e equipamento, catálogo clínico, central de lembretes multicanal, painel de inteligência financeira (com DRE gerencial, gráficos SVG nativos, indicadores de rentabilidade, controle de inadimplência, \textit{aging} e exportação CSV), controle de acesso baseado em perfis (RBAC), trilha de auditoria e Manual do Usuário integrado ao servidor (\texttt{/manual/}). A aplicação foi validada em instalação limpa por meio de 19 testes automatizados e \textit{fixtures} reproduzíveis, consolidando uma alternativa acessível, segura e aderente às demandas reais da comunidade local.
+
+\vspace{14pt}
+\noindent
+\textbf{Palavras-chave:} prática profissional; software médico em Django; prontuário eletrônico; inteligência financeira; arquitetura \textit{on-premise}; LGPD.
+\clearpage
+
+% ==========================================================================
+% LISTAS E SUMARIO
+% ==========================================================================
+\thispagestyle{empty}
+\listoffigures
+\clearpage
+
+\thispagestyle{empty}
+\listoftables
+\clearpage
+
+\thispagestyle{empty}
+\begin{center}
+  {\normalsize\bfseries LISTA DE ABREVIATURAS E SIGLAS\par}
+\end{center}
+\vspace{10pt}
+\noindent
+\begin{tabular}{@{}p{2.8cm}p{12.6cm}@{}}
+  AJAX   & \textit{Asynchronous JavaScript and XML} \\
+  CID-10 & Classificação Estatística Internacional de Doenças e Problemas Relacionados à Saúde \\
+  CPF    & Cadastro de Pessoas Físicas \\
+  CSRF   & \textit{Cross-Site Request Forgery} \\
+  CSS    & \textit{Cascading Style Sheets} \\
+  CSV    & \textit{Comma-Separated Values} \\
+  DRE    & Demonstrativo de Resultado do Exercício \\
+  HTML   & \textit{Hypertext Markup Language} \\
+  IFRN   & Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Norte \\
+  KPI    & \textit{Key Performance Indicator} (Indicador-Chave de Desempenho) \\
+  LGPD   & Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018) \\
+  MVT    & \textit{Model, View} e \textit{Template} \\
+  NEPP   & Núcleo de Extensão e Prática Profissional \\
+  ORM    & \textit{Object-Relational Mapping} \\
+  PEP    & Prontuário Eletrônico do Paciente \\
+  PMR    & Prazo Médio de Recebimento \\
+  RBAC   & \textit{Role-Based Access Control} (Controle de Acesso Baseado em Perfis) \\
+  SGBD   & Sistema de Gerenciamento de Banco de Dados \\
+  SPP    & São Paulo do Potengi \\
+  SQL    & \textit{Structured Query Language} \\
+  SVG    & \textit{Scalable Vector Graphics} \\
+  UI     & \textit{User Interface} (Interface de Usuário) \\
+  XSS    & \textit{Cross-Site Scripting} \\
+\end{tabular}
+\clearpage
+
+\thispagestyle{empty}
+\tableofcontents
+\clearpage
+
+% ==========================================================================
+% ELEMENTOS TEXTUAIS
+% ==========================================================================
+\pagestyle{abnttextual}
+
+\section{Introdução}
+
+A rotina administrativa e assistencial de consultórios e clínicas médicas de pequeno porte envolve o acompanhamento contínuo de múltiplas atividades interligadas, tais como o cadastro de pacientes, o controle de comorbidades e medicações, o agendamento de consultas, a alocação física de salas e equipamentos especializados, o preenchimento do prontuário clínico e o acompanhamento do faturamento financeiro. Em grandes redes hospitalares, essas rotinas são usualmente suportadas por sistemas corporativos complexos. Contudo, ao observar a realidade de pequenos consultórios e clínicas voltadas à saúde e ao bem-estar na região do Potengi, identifica-se uma carência de alternativas viáveis e acessíveis.
+
+De modo geral, os softwares médicos comerciais disponíveis no mercado apresentam licenças recorrentes de alto custo, dependência obrigatória de conexão externa com a nuvem e fluxos pouco flexíveis para equipes enxutas. Em razão disso, muitos consultórios ainda recorrem a controles manuais em cadernos, fichas físicas ou planilhas eletrônicas isoladas. Essa fragmentação gera problemas recorrentes, dentre os quais destacam-se:
+
+\begin{itemize}
+  \item choques frequentes de horários entre profissionais e sobreposição na reserva de salas e equipamentos médicos;
+  \item ausência de um histórico clínico centralizado e pesquisável para acompanhar comorbidades, alergias, medicamentos contínuos e exames em anexo;
+  \item fragilidades na proteção de dados pessoais e sensíveis, como o CPF e informações médicas dos pacientes, dificultando a adequação à Lei Geral de Proteção de Dados Pessoais (LGPD);
+  \item dificuldade no acompanhamento do fluxo de caixa, da rentabilidade real, das cobranças vencidas (inadimplência) e da conciliação entre consultas realizadas e pagamentos recebidos.
+\end{itemize}
+
+Diante desse cenário, e alinhado aos princípios da Prática Profissional do Curso Técnico Integrado em Informática para Internet do Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Norte (IFRN) -- Campus São Paulo do Potengi, desenvolveu-se o \textbf{MedFlow}: uma plataforma \textit{Web} de arquitetura \textit{on-premise} (servidor local) construída em Python e Django, com banco de dados relacional SQLite (\texttt{db.sqlite3}). A solução proporciona autonomia operacional na rede interna da clínica (com suporte também a implantação em servidores HTTPS atrás de proxy reverso), interface limpa inspirada em \textit{Material UI} inteiramente em português, rotinas nativas de segurança, autenticação, autorização por perfis, auditoria e manual interativo integrado.
+
+\subsection{Objetivos}
+
+Este trabalho tem como objetivo geral projetar, implementar, documentar e validar o sistema \textit{Web} \textbf{MedFlow}, operando em arquitetura \textit{on-premise}, para centralizar a gestão clínica, operacional e financeira de pequenos consultórios e clínicas médicas com segurança e usabilidade. Como objetivos específicos, elencam-se:
+
+\begin{itemize}
+  \item disponibilizar cadastro centralizado de pacientes com validação e mascaramento de CPF (LGPD), descrição clínica editável, \textit{tags} (como \textit{Hipertenso}, \textit{Diabético} e \textit{Prioritário}), doenças/comorbidades e medicamentos contínuos com busca dinâmica via AJAX;
+  \item implementar o Prontuário Eletrônico do Paciente (PEP) restrito a profissionais de saúde autorizados, com linha do tempo clínica e vinculação automática de diagnósticos e prescrições;
+  \item permitir a atribuição segura de documentos em PDF e imagens (exames, receitas, fotos de perfil e registros profissionais) aos perfis de pacientes e usuários do sistema;
+  \item estruturar um cronograma de agendamentos integrado à gestão de salas e equipamentos com bloqueio automático de conflitos de horários;
+  \item oferecer módulos integrados de catálogo clínico, central de lembretes multicanal, painel de inteligência financeira (com fluxo de caixa mensal em SVG, DRE gerencial, inadimplência, \textit{aging} e exportação CSV), gestão de usuários com RBAC e trilha de auditoria;
+  \item fornecer documentação técnica e Manual do Usuário acessíveis no repositório, em PDF e diretamente no servidor da aplicação (\texttt{/manual/}), assegurando confiabilidade por meio de 19 testes automatizados validados em instalação limpa.
+\end{itemize}
+
+% ==========================================================================
+\section{Fundamentação Teórica}
+
+O desenvolvimento de sistemas de informação voltados à área da saúde requer atenção simultânea à Engenharia de Software, à usabilidade das interfaces e à segurança da informação. Conforme destaca Sommerville (2011), a Engenharia de Software abrange todas as etapas do ciclo de vida de um sistema computacional, desde o levantamento de requisitos e a modelagem até a implementação, verificação e manutenção contínua, buscando entregar software confiável e adequado às necessidades reais dos usuários.
+
+No âmbito da formação técnica integrada do IFRN, a Prática Profissional articula teoria e prática por meio da construção de soluções tecnológicas aderentes às demandas do mundo do trabalho. De acordo com o Projeto Pedagógico do Curso (PPC) de Informática para Internet (IFRN, 2013), o estudante egresso deve ser capaz de analisar problemas, modelar bancos de dados relacionais e desenvolver aplicações \textit{Web} seguras e responsivas.
+
+Outro pilar essencial deste projeto é a conformidade com a Lei nº 13.709/2018 -- Lei Geral de Proteção de Dados Pessoais (BRASIL, 2018), que classifica dados referentes à saúde como dados pessoais sensíveis. Nesse contexto, a adoção de arquitetura \textit{on-premise} (servidor local) mantém o banco de dados sob controle físico direto da clínica, eliminando a exposição desnecessária em serviços de nuvem de terceiros e garantindo continuidade de operação mesmo em cenários de instabilidade na internet externa.
+
+\begin{quote}
+  \linespread{1.0}\selectfont\footnotesize
+  Dado pessoal sensível: dado pessoal sobre origem racial ou étnica, convicção religiosa, opinião política, filiação a sindicato ou a organização de caráter religioso, filosófico ou político, dado referente à saúde ou à vida sexual, dado genético ou biométrico, quando vinculado a uma pessoa natural (BRASIL, 2018, art. 5º, inciso II).
+\end{quote}
+
+Quanto à interação humano-computador, a norma ISO 9241-11 define usabilidade como a medida pela qual um sistema pode ser utilizado por usuários específicos para alcançar objetivos com eficácia, eficiência e satisfação (ISO, 2018). Essa diretriz orientou a adoção de uma linguagem visual limpa inspirada em \textit{Material UI}, com cartões de indicadores, rótulos coloridos (\textit{badges}), barras de progresso semânticas e campos pesquisáveis que reduzem o esforço cognitivo de recepcionistas, médicos e gestores.
+
+\subsection{Tecnologias Utilizadas}
+
+A pilha tecnológica do MedFlow foi selecionada priorizando simplicidade de implantação local, robustez de segurança, operação sem dependências externas (CDNs) e facilidade de manutenção.
+
+\subsubsection{Python}
+Python é uma linguagem de programação interpretada, de alto nível e multiparadigma, reconhecida pela legibilidade de sua sintaxe e produtividade no desenvolvimento de sistemas \textit{Web} (PYTHON SOFTWARE FOUNDATION, 2025). No MedFlow, o Python sustenta toda a lógica de servidor, incluindo validadores de CPF, validação binária de arquivos PDF/imagem, regras de bloqueio de conflitos na agenda, o motor de estatísticas financeiras (\texttt{financeiro\_stats.py}), a exportação CSV e a suíte de testes automatizados em ambiente virtual isolado (\texttt{venv}).
+
+\subsubsection{Django}
+Django é um \textit{framework Web} de código aberto escrito em Python que segue o padrão arquitetural \textit{Model-View-Template} (MVT) (DJANGO SOFTWARE FOUNDATION, 2025). Na versão 6.1.2 adotada pelo projeto, fornece ORM completo, sistema de migrações de esquema, autenticação e permissões nativas, além de proteções contra \textit{SQL Injection}, \textit{Cross-Site Request Forgery} (CSRF), \textit{Cross-Site Scripting} (XSS) e \textit{Clickjacking}.
+
+\subsubsection{HTML5, CSS3 e SVG Nativo}
+O HTML5 estrutura semanticamente as páginas, formulários e medidores (\texttt{<progress>}) da aplicação (W3C, 2022a), enquanto o CSS3 controla toda a identidade visual em \texttt{medflow.css} sem depender de bibliotecas externas (W3C, 2022b). Para a inteligência financeira, os gráficos de evolução mensal do fluxo de caixa e de rosca (\textit{donut}) de formas de pagamento são renderizados em SVG vetorial nativo no próprio servidor, assegurando nitidez máxima e operação integralmente \textit{offline}.
+
+\subsubsection{JavaScript e AJAX}
+O JavaScript vanilla é utilizado de forma pontual e autocontida em dois módulos: \texttt{medflow\_ajax.js}, responsável pelos seletores pesquisáveis de \textit{tags}, doenças/comorbidades e medicamentos via API \texttt{fetch} protegida por \texttt{X-CSRFToken} (com \textit{fallback} via cookie); e \texttt{medflow\_financeiro.js}, que adiciona \textit{tooltips} interativos nos gráficos SVG financeiros.
+
+\subsubsection{SQLite}
+SQLite é um SGBD relacional embarcado, leve e transacional, armazenado em um único arquivo local (\texttt{db.sqlite3}) (SQLITE, 2025). Sua utilização elimina a necessidade de configurar servidores de banco dedicados em pequenos consultórios, simplifica rotinas de \textit{backup} local e integra-se nativamente ao ORM do Django.
+
+\subsubsection{Segurança da Informação, Deploy HTTPS e LGPD}
+Para resguardar informações sensíveis como CPF, prontuários clínicos, documentos anexados e registros financeiros, o MedFlow combina autenticação obrigatória em todas as rotas de negócio (\texttt{@login\_required}), controle de acesso baseado em perfis (RBAC), proteção CSRF rigorosa com suporte a proxy reverso HTTPS (\texttt{SECURE\_PROXY\_SSL\_HEADER} e \texttt{CSRF\_TRUSTED\_ORIGINS} derivados automaticamente das variáveis de ambiente e de plataformas PaaS), cabeçalhos \texttt{X-Frame-Options: DENY} e \texttt{X-Content-Type-Options: nosniff}, \texttt{SESSION\_COOKIE\_HTTPONLY}, mascaramento de CPF nas listagens, entrega de anexos somente por \textit{views} autenticadas (\texttt{FileResponse}) e trilha de auditoria persistida em banco de dados.
+
+% ==========================================================================
+\section{Metodologia}
+
+O desenvolvimento do MedFlow seguiu uma abordagem iterativo-incremental, inspirada nos princípios da Engenharia de Software moderna (PRESSMAN, 2011; SOMMERVILLE, 2011), permitindo entregas modulares frequentes, refinamento contínuo das interfaces e validação preventiva das regras de negócio. O processo metodológico foi organizado em cinco etapas encadeadas:
+
+\begin{enumerate}
+  \item \textbf{Levantamento de requisitos e mapeamento de rotinas clínicas:} identificação das dores operacionais de pequenos consultórios (agendamento sem conflitos, prontuário centralizado, controle de comorbidades/\textit{tags}, anexos de exames, lembretes, inteligência financeira e sigilo conforme a LGPD).
+  \item \textbf{Modelagem arquitetural e prototipagem de telas:} definição do modelo entidade-relacionamento, das 14 entidades de domínio no Django, da matriz de permissões por perfil (RBAC) e do padrão visual inspirado em \textit{Material UI} com foco em usabilidade (ISO 9241-11).
+  \item \textbf{Implementação modular em Python/Django:} construção incremental das camadas de modelos, validadores (CPF e assinatura binária de PDFs/imagens), formulários, motor analítico financeiro (\texttt{financeiro\_stats.py}), \textit{views} tradicionais, exportação CSV, endpoints AJAX, templates HTML e estilos CSS locais.
+  \item \textbf{Verificação automatizada, instalação limpa e preparação de \textit{fixtures}:} elaboração de uma suíte de \textbf{19 testes automatizados} (\texttt{baseApp/tests.py}) executados via \texttt{manage.py test}, cobrindo autenticação, RBAC, CSRF local e atrás de proxy HTTPS, validação/mascaramento/auditoria de CPF, bloqueio de conflitos na agenda, endpoints AJAX, anexos de PDF/imagem, estatísticas/DRE/CSV do módulo financeiro, acesso ao Manual do Usuário integrado e carregamento das \textit{fixtures} (\texttt{catalogo\_inicial.json} e \texttt{dados\_demonstracao.json}). Todo o procedimento foi validado em instalação limpa num ambiente virtual isolado sem banco pré-existente.
+  \item \textbf{Documentação técnica, Manual do Usuário e proteção de repositório:} elaboração do Manual Técnico (\texttt{README.md} e \texttt{docs/}), publicação do Manual do Usuário em Markdown, HTML pronto para GitHub Pages (\texttt{docs/index.html}), PDF imprimível e rota integrada \texttt{/manual/}, preparação do roteiro sanitizado de testes de usabilidade e proteção de dados sensíveis no \texttt{.gitignore} (\texttt{db.sqlite3}, \texttt{.env}, \texttt{media/}, logs e \textit{backups}).
+\end{enumerate}
+
+% ==========================================================================
+\section{Análise e Projeto do Sistema}
+
+Esta seção detalha a arquitetura lógica, os módulos funcionais, os atores, os requisitos funcionais e não funcionais e os diagramas de modelagem que fundamentam o sistema MedFlow.
+
+\subsection{Visão Geral do Sistema}
+
+O MedFlow é um sistema \textit{Web} integrado de gestão clínica, operacional e financeira estruturado em módulos coesos, acessíveis após autenticação (além do Manual do Usuário disponível em \texttt{/manual/}):
+
+\begin{itemize}
+  \item \textbf{Painel de Atendimento:} apresenta os indicadores diários (pacientes cadastrados, consultas hoje, confirmadas hoje e lembretes pendentes), o cronograma do dia, os pacientes recentes e atalhos rápidos.
+  \item \textbf{Gestão de Pacientes e Prontuário Eletrônico (PEP):} concentra dados cadastrais com CPF validado e mascarado, descrição clínica editável, \textit{tags}, doenças e medicamentos pesquisáveis via AJAX, anexos em PDF/imagem e linha do tempo de atendimentos e prescrições.
+  \item \textbf{Cronograma de Agendamentos e Recursos Físicos:} gerencia consultas vinculadas a profissionais, salas e equipamentos, impedindo automaticamente sobreposições de horários e gerando lançamentos financeiros vinculados.
+  \item \textbf{Catálogo Clínico:} permite cadastrar, editar e excluir \textit{tags} clínicas (com cores personalizadas), doenças/comorbidades (com CID-10) e medicamentos (com dosagem e forma farmacêutica).
+  \item \textbf{Central de Lembretes Automáticos:} automatiza a geração em lote de notificações para os próximos sete dias e registra disparos via WhatsApp, SMS e E-mail.
+  \item \textbf{Faturamento e Inteligência Financeira:} oferece filtros globais por período, alertas de inadimplência, 8 indicadores gerenciais (incluindo margem líquida, saldo projetado, ticket médio e taxa de recebimento), gráficos SVG nativos de evolução mensal e formas de pagamento, DRE gerencial simplificado, centros de custos por categoria, faturamento por profissional, comparativo Particular vs.\ Convênios, \textit{aging} de recebíveis, edição de lançamentos e exportação CSV compatível com Excel.
+  \item \textbf{Administração, Perfis, Auditoria LGPD e Manual Integrado:} realiza gestão de contas de usuários, anexos de perfil profissional (como foto e CRM/CREFITO), monitoramento da trilha de auditoria e acesso ao Manual do Usuário em HTML e PDF.
+\end{itemize}
+
+\subsection{Atores}
+
+O controle de acesso do sistema é baseado em perfis (\texttt{PerfilUsuario}), contemplando quatro atores principais:
+
+\begin{itemize}
+  \item \textbf{Administrador / Gestor (\texttt{ADMIN}):} possui acesso integral a todos os módulos, sendo o único perfil autorizado a cadastrar/editar usuários do sistema, gerenciar anexos de terceiros e consultar a trilha de auditoria LGPD.
+  \item \textbf{Médico(a) (\texttt{MEDICO}):} acessa agenda, pacientes, catálogo clínico, anexos de pacientes, financeiro e o próprio perfil, além de possuir permissão exclusiva (junto a fisioterapeutas e administradores) para visualizar e registrar dados no Prontuário Eletrônico do Paciente (PEP).
+  \item \textbf{Fisioterapeuta (\texttt{FISIOTERAPEUTA}):} detém permissões assistenciais equivalentes às do médico para condução de atendimentos, evoluções clínicas no PEP e acompanhamento de pacientes.
+  \item \textbf{Recepcionista (\texttt{RECEPCIONISTA}):} gerencia cadastros de pacientes, agendamentos, alocação de salas/equipamentos, central de lembretes e lançamentos financeiros, sendo bloqueado por diretriz de sigilo (LGPD) quanto ao acesso ao PEP e à administração de usuários.
+\end{itemize}
+
+\subsection{Levantamento de Requisitos}
+
+Os requisitos do sistema foram especificados em requisitos funcionais (serviços e regras que o sistema deve prover) e requisitos não funcionais (restrições tecnológicas, de segurança, desempenho e usabilidade).
+
+\subsubsection{Requisitos Funcionais}
+
+Os requisitos funcionais implementados no MedFlow estão sintetizados na Tabela~\ref{tab:rf}, formatada conforme as Normas de Apresentação Tabular do IBGE adotadas pela ABNT NBR 14724 (laterais abertas, fonte reduzida e espaçamento simples).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Requisitos funcionais do sistema MedFlow.}
+  \label{tab:rf}
+  \vspace{4pt}
+  {\linespread{1.05}\selectfont\small
+  \begin{tabular}{@{}p{1.2cm}p{3.1cm}p{8.4cm}p{1.9cm}@{}}
+    \hline
+    \textbf{Código} & \textbf{Nome} & \textbf{Descrição} & \textbf{Prioridade} \\
+    \hline
+    RF01 & Autenticação e Sessão & Permitir login e logout seguros com cookie CSRF garantido, exigindo autenticação para todas as funcionalidades de negócio. & Alta \\
+    RF02 & Controle de Permissões (RBAC) & Restringir funcionalidades conforme o cargo (\texttt{ADMIN}, \texttt{MEDICO}, \texttt{FISIOTERAPEUTA}, \texttt{RECEPCIONISTA}). & Alta \\
+    RF03 & Painel de Atendimento & Exibir indicadores diários, cronograma de hoje, pacientes recentes e atalhos operacionais. & Alta \\
+    RF04 & Gestão de Pacientes e CPF & Cadastrar, editar e buscar pacientes com validação matemática de CPF e mascaramento LGPD nas listagens. & Alta \\
+    RF05 & Descrição e \textit{Tags} Editáveis (AJAX) & Permitir editar descrição clínica, alergias e gerenciar \textit{tags}, doenças e medicamentos por busca assíncrona com criação rápida. & Alta \\
+    RF06 & Prontuário Eletrônico (PEP) & Registrar anamneses, evoluções, prescrições, exames e atestados em linha do tempo restrita a profissionais autorizados. & Alta \\
+    RF07 & Anexos em PDF e Imagem & Permitir atribuir, visualizar, baixar e excluir PDFs e imagens nos perfis de pacientes e de usuários com validação binária. & Alta \\
+    RF08 & Agendamento sem Conflitos & Agendar consultas vinculadas a médico, sala e equipamento, bloqueando sobreposições de horário automaticamente. & Alta \\
+    RF09 & Fluxo de Status da Consulta & Atualizar rapidamente o status do agendamento (\textit{Agendado}, \textit{Confirmado}, \textit{Em Atendimento}, \textit{Concluído}, \textit{Cancelado}). & Alta \\
+    RF10 & Catálogo Clínico & Cadastrar, editar e excluir \textit{tags} (com cor), doenças/comorbidades (com CID-10) e medicamentos (com dosagem). & Alta \\
+    RF11 & Salas e Equipamentos & Cadastrar e gerenciar salas da clínica e equipamentos médicos com controle de disponibilidade. & Média \\
+    RF12 & Central de Lembretes & Gerar lembretes em lote para consultas dos próximos 7 dias e registrar disparo/reenvio multicanal (WhatsApp, SMS, E-mail). & Média \\
+    RF13 & Inteligência e Controle Financeiro & Gerar receitas automáticas com categoria a partir de consultas, gerenciar receitas/despesas, filtros por período, alertas de atraso, 8 KPIs, DRE, gráficos SVG, \textit{aging}, edição e exportação CSV. & Alta \\
+    RF14 & Usuários e Auditoria LGPD & Permitir ao administrador cadastrar/editar usuários e consultar a trilha de auditoria de ações sensíveis (login, CPF, finanças, PEP). & Alta \\
+    RF15 & Manual do Usuário Integrado & Disponibilizar guia interativo ilustrado e versão PDF para impressão diretamente no servidor (\texttt{/manual/}) e no repositório. & Média \\
+    \hline
+  \end{tabular}}
+  \par\vspace{4pt}
+  {\footnotesize\linespread{1.0}\selectfont Fonte: Elaboração própria (2026).\par}
+\end{table}
+
+\subsubsection{Requisitos Não Funcionais}
+
+Os requisitos não funcionais do sistema estão descritos na Tabela~\ref{tab:rnf}.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Requisitos não funcionais do sistema MedFlow.}
+  \label{tab:rnf}
+  \vspace{4pt}
+  {\linespread{1.05}\selectfont\small
+  \begin{tabular}{@{}p{1.3cm}p{3.3cm}p{10.4cm}@{}}
+    \hline
+    \textbf{Código} & \textbf{Nome} & \textbf{Descrição} \\
+    \hline
+    RNF01 & Arquitetura \textit{On-Premise} & Operar em servidor local na rede interna da clínica sem depender de CDNs externas, mantendo compatibilidade com deploy HTTPS atrás de proxy reverso. \\
+    RNF02 & Pilha Tecnológica & Desenvolvido em Python 3, \textit{framework} Django 6.1 (MVT), HTML5, CSS3, SVG nativo, JavaScript vanilla (AJAX) e ambiente virtual (\texttt{venv}). \\
+    RNF03 & Banco de Dados Relacional & Persistência em SQLite (\texttt{db.sqlite3}), protegido no \texttt{.gitignore} e acompanhado de \textit{fixtures} JSON e comando \texttt{popular\_medflow}. \\
+    RNF04 & Segurança e LGPD & Proteção obrigatória contra CSRF (com \texttt{SECURE\_PROXY\_SSL\_HEADER} e \texttt{CSRF\_TRUSTED\_ORIGINS}), XSS, \textit{SQL Injection} e \textit{Clickjacking}; cookies \texttt{HttpOnly}; validação e mascaramento de CPF; auditoria de ações sensíveis. \\
+    RNF05 & Segurança de \textit{Uploads} & Aceitar apenas PDFs e imagens (PNG, JPG, GIF, WEBP) até 10~MB com verificação de assinatura binária (\textit{magic bytes}) e entrega restrita via \textit{view} autenticada. \\
+    RNF06 & Usabilidade e Idioma & Interface responsiva inteiramente em português do Brasil (\texttt{pt-br}), baseada nos princípios da ISO 9241-11 e acompanhada de Manual do Usuário. \\
+    RNF07 & Testabilidade & Possuir suíte automatizada de 19 testes (\texttt{manage.py test}) validada em instalação limpa, cobrindo segurança, proxy CSRF, agenda, AJAX, anexos, finanças, manual e \textit{fixtures}. \\
+    \hline
+  \end{tabular}}
+  \par\vspace{4pt}
+  {\footnotesize\linespread{1.0}\selectfont Fonte: Elaboração própria (2026).\par}
+\end{table}
+
+\subsection{Diagramas}
+
+Para representar formalmente o comportamento, a estrutura orientada a objetos e a modelagem relacional do MedFlow, elaboraram-se os diagramas apresentados a seguir.
+
+\subsubsection{Diagrama de Casos de Uso}
+O diagrama de casos de uso sintetiza as interações entre os atores do sistema e as principais funcionalidades ofertadas, evidenciando a obrigatoriedade de autenticação e a segregação de permissões (Figura~\ref{fig:casos_uso}).
+
+\figmedflow[0.95\textwidth]{fig_01_casos_uso.png}{Diagrama de casos de uso do sistema MedFlow.}{fig:casos_uso}
+
+\subsubsection{Diagrama de Estados do Agendamento}
+A Figura~\ref{fig:estados} apresenta o ciclo de vida de um agendamento no MedFlow, ilustrando as transições válidas desde a marcação inicial até a conclusão ou o cancelamento do atendimento.
+
+\figmedflow[0.95\textwidth]{fig_02_estados_agendamento.png}{Diagrama de estados de um agendamento de consulta.}{fig:estados}
+
+\subsubsection{Diagrama de Classes}
+O diagrama de classes (Figura~\ref{fig:classes}) representa as principais classes de domínio implementadas em \texttt{baseApp/models.py}, seus atributos essenciais, métodos de validação/negócio e relacionamentos no ORM do Django.
+
+\figmedflow[0.96\textwidth]{fig_03_classes.png}{Diagrama de classes simplificado do MedFlow.}{fig:classes}
+
+\subsubsection{Diagrama Relacional do Banco de Dados}
+O banco de dados relacional em SQLite (\texttt{db.sqlite3}) organiza os dados em tabelas normalizadas com chaves primárias (PK), chaves estrangeiras (FK) e tabelas associativas geradas automaticamente para relacionamentos muitos-para-muitos (Figura~\ref{fig:relacional}).
+
+\figmedflow[0.96\textwidth]{fig_04_relacional.png}{Diagrama relacional resumido do banco de dados SQLite do MedFlow.}{fig:relacional}
+\FloatBarrier
+
+% ==========================================================================
+\section{Resultados}
+
+Nesta seção, apresentam-se todas as telas implementadas e em funcionamento no sistema MedFlow, capturadas diretamente da aplicação com o conjunto de dados de demonstração. As interfaces seguem identidade visual uniforme em português do Brasil, com foco em clareza operacional, proteção de dados sensíveis e agilidade no atendimento diário.
+
+\subsection{Autenticação e Acesso Restrito}
+Todas as rotas de negócio exigem autenticação prévia na tela de login (\texttt{/entrar/}, Figura~\ref{fig:login}), protegida por token CSRF (incluindo suporte a proxies HTTPS em implantação) e com acesso direto ao Manual do Usuário no rodapé do cartão.
+
+\figmedflow[0.90\textwidth]{01_login.png}{Tela de autenticação e acesso restrito do MedFlow.}{fig:login}
+\FloatBarrier
+
+\subsection{Painel de Atendimento}
+O Painel de Atendimento (Figura~\ref{fig:painel}) constitui a tela inicial após o login, reunindo quatro cartões de indicadores do dia (pacientes cadastrados, consultas hoje, confirmadas hoje e lembretes pendentes), o cronograma diário, os pacientes recentes com suas respectivas \textit{tags} e comorbidades e os atalhos de recursos rápidos.
+
+\figmedflow[0.95\textwidth]{02_painel.png}{Painel de Atendimento principal do sistema MedFlow.}{fig:painel}
+\FloatBarrier
+
+\subsection{Gestão e Cadastro de Pacientes}
+A tela de Gestão de Pacientes (Figura~\ref{fig:pacientes}) centraliza a listagem dos pacientes ativos com buscas combinadas por nome, CPF, telefone, e-mail, \textit{tag} clínica ou doença e exibição do CPF mascarado conforme a LGPD. A inclusão de novos pacientes é feita pelo formulário dedicado com validação matemática de CPF (Figura~\ref{fig:paciente_novo}).
+
+\figmedflow[0.95\textwidth]{03_pacientes.png}{Módulo de Gestão de Pacientes com busca clínica e CPF mascarado.}{fig:pacientes}
+\figmedflow[0.92\textwidth]{13_paciente_novo.png}{Formulário de cadastro de novo paciente com validação de CPF e perfil clínico.}{fig:paciente_novo}
+\FloatBarrier
+
+\subsection{Perfil do Paciente, Anexos e Prontuário Eletrônico (PEP)}
+No perfil individual do paciente (Figura~\ref{fig:perfil_paciente}), o profissional visualiza os dados cadastrais, pode revelar o CPF completo mediante registro automático na trilha de auditoria LGPD, edita a descrição clínica e gerencia \textit{tags}, doenças e medicamentos contínuos por meio de listas pesquisáveis via AJAX (com opção de criação rápida). Na coluna à direita, profissionais autorizados registram evoluções, diagnósticos e prescrições no PEP, além de atribuir documentos em PDF e imagens (exames e receitas) protegidos por autenticação.
+
+\figmedflow[0.86\textwidth]{04_paciente_detalhe.png}{Perfil do Paciente com seletores pesquisáveis via AJAX, Prontuário Eletrônico (PEP) e histórico.}{fig:perfil_paciente}
+\FloatBarrier
+
+\subsection{Cronograma e Cadastro de Agendamentos}
+A tela de Cronograma de Agendamentos (Figura~\ref{fig:cronograma}) oferece visão temporal das consultas marcadas, acompanhada de indicadores do dia, abas rápidas de período (\textit{Hoje}, \textit{Amanhã}, \textit{Próximos 7 Dias}, \textit{Futuras} e \textit{Todas as Datas}), filtro por status e botões de transição rápida. O formulário de Cadastro de Novo Agendamento (Figura~\ref{fig:agendamento_novo}) integra seleção de paciente, especialista, motivo, sala física, equipamento opcional, data/horário, duração e valor, validando automaticamente conflitos de horário e gerando o lançamento financeiro correspondente.
+
+\figmedflow[0.95\textwidth]{05_cronograma.png}{Cronograma de Agendamentos com filtros temporais e ações rápidas.}{fig:cronograma}
+\figmedflow[0.94\textwidth]{12_agendamento_novo.png}{Formulário de cadastro de novo agendamento com alocação de sala e equipamento.}{fig:agendamento_novo}
+\FloatBarrier
+
+\subsection{Catálogo Clínico (Tags, Doenças e Medicamentos)}
+O Catálogo Clínico (Figura~\ref{fig:catalogo}) organiza em abas o gerenciamento completo de \textit{Tags} Clínicas (com cores semânticas configuráveis), Doenças/Comorbidades (com código CID-10 e gravidade) e Medicamentos (com princípio ativo, dosagem e forma farmacêutica), exibindo também o quantitativo de pacientes vinculados a cada item.
+
+\figmedflow[0.95\textwidth]{07_catalogo.png}{Módulo de Catálogo Clínico (\textit{Tags}, Doenças/Comorbidades e Medicamentos).}{fig:catalogo}
+\FloatBarrier
+
+\subsection{Alocação de Salas e Equipamentos}
+Na página de Alocação de Salas e Equipamentos (Figura~\ref{fig:recursos}), o gestor cadastra consultórios, salas de fisioterapia/exames e aparelhos médicos (com código de patrimônio e sala padrão), mantendo o controle de disponibilidade sincronizado com o motor de validação do cronograma.
+
+\figmedflow[0.95\textwidth]{08_salas_equipamentos.png}{Tela de Alocação de Salas e Equipamentos Médicos.}{fig:recursos}
+\FloatBarrier
+
+\subsection{Central de Lembretes Automáticos}
+A Central de Lembretes Automáticos (Figura~\ref{fig:lembretes}) permite gerar em um clique notificações preventivas para todas as consultas dos próximos sete dias, filtrá-las por status ou canal (WhatsApp, SMS e E-mail) e acionar o disparo ou reenvio individual com registro de data e hora.
+
+\figmedflow[0.95\textwidth]{06_lembretes.png}{Central de Lembretes Automáticos multicanal.}{fig:lembretes}
+\FloatBarrier
+
+\subsection{Faturamento e Inteligência Financeira}
+O módulo de Faturamento e Controle Financeiro foi estruturado como um painel gerencial completo, operando 100\% localmente com gráficos SVG vetoriais nativos e sem dependências externas. Na porção superior (Figura~\ref{fig:fin_topo}), o gestor dispõe de seletor global de período (\textit{Todo o Período}, \textit{Mês Atual}, \textit{Últimos 30 Dias}, \textit{Últimos 90 Dias}, \textit{Este Ano} e intervalo \textit{De/Até}), alerta automático de cobranças vencidas (inadimplência), oito indicadores financeiros (receitas recebidas com variação temporal, despesas pagas, saldo líquido realizado com margem líquida, previsão de caixa projetado, ticket médio, taxa de recebimento/adimplência, inadimplência e cancelamentos), gráfico mensal de evolução do fluxo de caixa com \textit{tooltips} interativos e o DRE Gerencial Simplificado (incluindo razão de cobertura e PMR).
+
+Na porção analítica inferior (Figura~\ref{fig:fin_analises}), o sistema detalha a composição por forma de pagamento em gráfico \textit{donut} SVG, os centros de custos por categorias de receita e despesa, o faturamento por profissional/especialidade, a proporção entre atendimentos Particulares e Convênios, o calendário de vencimentos (\textit{Aging} de contas a receber) e o extrato filtrável com ações de baixa (\textit{Confirmar Pagto}), cancelamento, reabertura, edição e exportação em CSV (UTF-8 com BOM compatível com Microsoft Excel).
+
+\figmedflow[0.95\textwidth]{14_financeiro_topo.png}{Módulo Financeiro: filtros de período, alerta de inadimplência, 8 KPIs, fluxo de caixa mensal e DRE.}{fig:fin_topo}
+\figmedflow[0.93\textwidth]{15_financeiro_analises.png}{Módulo Financeiro: gráfico de formas de pagamento, centros de custos, faturamento por profissional, \textit{aging} e extrato.}{fig:fin_analises}
+\FloatBarrier
+
+\subsection{Gestão de Usuários, Perfis e Auditoria LGPD}
+A área restrita de Gestão de Usuários e Segurança LGPD (Figura~\ref{fig:usuarios}) permite exclusivamente a administradores cadastrar contas com definição de cargos (RBAC) e monitorar os eventos registrados na Trilha de Auditoria (logins, revelação de CPF, alterações financeiras e exportações CSV). Cada usuário dispõe ainda de sua página de perfil individual (Figura~\ref{fig:usuario_perfil}) para gerenciar arquivos autenticados em PDF ou imagem, como foto de perfil e registro no conselho (CRM/CREFITO).
+
+\figmedflow[0.95\textwidth]{10_usuarios.png}{Gestão de Usuários (RBAC) e Trilha de Auditoria LGPD.}{fig:usuarios}
+\figmedflow[0.95\textwidth]{11_usuario_perfil.png}{Perfil do Usuário com envio autenticado de PDFs e imagens.}{fig:usuario_perfil}
+\FloatBarrier
+
+\subsection{Manual do Usuário Integrado e Validação Automatizada}
+Visando apoiar a adoção do sistema por usuários de diferentes níveis de familiaridade tecnológica e viabilizar testes de usabilidade, o MedFlow publica o Manual do Usuário ilustrado diretamente em \texttt{/manual/} (Figura~\ref{fig:manual}), acompanhado de download em PDF (\texttt{/manual/pdf/}) e versão HTML estática pronta para GitHub Pages (\texttt{docs/index.html}).
+
+\figmedflow[0.95\textwidth]{16_manual_usuario.png}{Manual do Usuário integrado e publicado diretamente no servidor do MedFlow (\texttt{/manual/}).}{fig:manual}
+\FloatBarrier
+
+A integridade técnica e de segurança da aplicação foi verificada por meio de \textbf{19 testes automatizados} executados com \texttt{python manage.py test}, todos aprovados sem falhas tanto no ambiente principal quanto em uma instalação limpa realizada em ambiente virtual isolado (sem banco de dados pré-existente). A suíte valida redirecionamento de acessos anônimos, restrições RBAC, obrigatoriedade de token CSRF (incluindo login administrativo em \texttt{/entrar/} e \texttt{/admin/login/} atrás de proxy HTTPS), validação/mascaramento/auditoria de CPF, bloqueio de conflitos na agenda, busca e criação via AJAX, \textit{upload} seguro de PDFs/imagens, cálculos de KPIs/DRE/inadimplência/CSV do módulo financeiro, carregamento das \textit{fixtures} iniciais e disponibilidade do Manual do Usuário em HTML e PDF.
+
+% ==========================================================================
+\section{Conclusão}
+
+O desenvolvimento do MedFlow atingiu integralmente os objetivos propostos, resultando em uma plataforma \textit{Web} completa, segura e executada em servidor local (\textit{on-premise}), capaz de substituir controles manuais fragmentados em pequenos consultórios e clínicas de saúde. A integração entre cadastro de pacientes, \textit{tags} e condições pesquisáveis via AJAX, prontuário eletrônico, anexos em PDF e imagem, agendamentos com bloqueio de conflitos de salas e equipamentos, lembretes, inteligência financeira gerencial e manual integrado proporciona ganho direto de organização, visibilidade estratégica e agilidade operacional.
+
+Do ponto de vista de segurança e conformidade legal, o emprego dos mecanismos nativos do Django aliado ao controle de acesso por perfis (RBAC), à proteção CSRF compatível com proxies HTTPS em implantação, ao mascaramento de CPF, à validação binária de \textit{uploads} e à trilha de auditoria demonstra a viabilidade de construir sistemas clínicos aderentes à LGPD mesmo com infraestrutura enxuta baseada em SQLite. Além disso, a vivência prática consolidou competências essenciais do Curso Técnico em Informática para Internet, abrangendo modelagem de dados, desenvolvimento \textit{Web}, segurança da informação, testes automatizados, validação em instalação limpa e documentação técnica e de usuário.
+
+Como trabalhos futuros, prevê-se a geração de relatórios clínicos individuais exportáveis em PDF, a integração opcional de disparos reais de lembretes com \textit{gateways} locais de mensagens e a automação de rotinas agendadas de \textit{backup} criptografado do banco de dados \texttt{db.sqlite3} e dos anexos em \texttt{media/}.
+
+% ==========================================================================
+% REFERENCIAS
+% ==========================================================================
+\clearpage
+\section*{REFERÊNCIAS}
+\addcontentsline{toc}{section}{REFERÊNCIAS}
+{\linespread{1.05}\selectfont
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{9pt}
+
+BRASIL. \textbf{Lei nº 13.709, de 14 de agosto de 2018}. Lei Geral de Proteção de Dados Pessoais (LGPD). Brasília, DF: Diário Oficial da União, 2018. Disponível em: \url{https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm}. Acesso em: 20 nov.\ 2026.
+
+DJANGO SOFTWARE FOUNDATION. \textbf{Django Documentation}. 2025. Disponível em: \url{https://docs.djangoproject.com/}. Acesso em: 20 nov.\ 2026.
+
+ELMASRI, Ramez; NAVATHE, Shamkant B. \textbf{Sistemas de Banco de Dados}. 6.\ ed.\ São Paulo: Pearson Universidades, 2010.
+
+INSTITUTO FEDERAL DE EDUCAÇÃO, CIÊNCIA E TECNOLOGIA DO RIO GRANDE DO NORTE. \textbf{Projeto Político-Pedagógico do IFRN}: uma construção coletiva. Natal: IFRN, 2012.
+
+INSTITUTO FEDERAL DE EDUCAÇÃO, CIÊNCIA E TECNOLOGIA DO RIO GRANDE DO NORTE. \textbf{Projeto Pedagógico do Curso Técnico de Nível Médio em Informática para Internet}. Natal: IFRN, 2013.
+
+INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. \textbf{ISO 9241-11}: Ergonomics of human-system interaction -- Part 11: Usability: Definitions and concepts. Geneva: ISO, 2018.
+
+PRESSMAN, Roger S. \textbf{Engenharia de Software}. 7.\ ed.\ Porto Alegre: AMGH, 2011.
+
+PYTHON SOFTWARE FOUNDATION. \textbf{Python 3 Documentation}. 2025. Disponível em: \url{https://docs.python.org/3/}. Acesso em: 20 nov.\ 2026.
+
+SOMMERVILLE, Ian. \textbf{Engenharia de Software}. 9.\ ed.\ São Paulo: Pearson Prentice Hall, 2011.
+
+SQLITE. \textbf{SQLite Documentation}. 2025. Disponível em: \url{https://www.sqlite.org/docs.html}. Acesso em: 20 nov.\ 2026.
+
+W3C. \textbf{HTML Living Standard / HTML5}. 2022a. Disponível em: \url{https://html.spec.whatwg.org/}. Acesso em: 20 nov.\ 2026.
+
+W3C. \textbf{Cascading Style Sheets (CSS) Snapshot}. 2022b. Disponível em: \url{https://www.w3.org/Style/CSS/Overview.en.html}. Acesso em: 20 nov.\ 2026.
+}
+
+\end{document}
