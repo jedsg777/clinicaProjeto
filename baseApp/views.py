@@ -2,6 +2,7 @@ import csv
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
@@ -84,6 +85,25 @@ def logout_view(request):
     logout(request)
     messages.info(request, 'Sessão encerrada com segurança.')
     return redirect('login')
+
+
+def manual_usuario_view(request):
+    """Serve o Manual do Usuário ilustrado diretamente no servidor do MedFlow."""
+    return render(request, 'manual/usuario.html', {'nav_ativo': 'manual'})
+
+
+def manual_usuario_pdf(request):
+    """Disponibiliza a versão em PDF do Manual do Usuário para visualização ou impressão."""
+    pdf_path = settings.BASE_DIR / 'docs' / 'manual_usuario_medflow.pdf'
+    if not pdf_path.is_file():
+        raise Http404('Manual em PDF não encontrado.')
+    download = request.GET.get('download') == '1'
+    return FileResponse(
+        pdf_path.open('rb'),
+        as_attachment=download,
+        filename='manual_usuario_medflow.pdf',
+        content_type='application/pdf',
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -3,9 +3,11 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    # Autenticação
+    # Autenticação e Manual do Usuário
     path('entrar/', views.login_view, name='login'),
     path('sair/', views.logout_view, name='logout'),
+    path('manual/', views.manual_usuario_view, name='manual_usuario'),
+    path('manual/pdf/', views.manual_usuario_pdf, name='manual_usuario_pdf'),
 
     # Painel principal
     path('', views.painel_view, name='painel'),

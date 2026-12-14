@@ -389,6 +389,17 @@ class MedFlowTests(TestCase):
         self.assertEqual(resp_med.status_code, 201)
         self.assertTrue(Medicamento.objects.filter(nome='Dipirona 500mg').exists())
 
+    # 12. Manual do Usuário publicado no servidor (/manual/ e /manual/pdf/)
+    def test_manual_usuario_acessivel_em_html_e_pdf(self):
+        resp_html = self.client.get(reverse('manual_usuario'))
+        self.assertEqual(resp_html.status_code, 200)
+        self.assertContains(resp_html, 'Manual do Usuário')
+
+        resp_pdf = self.client.get(reverse('manual_usuario_pdf'))
+        self.assertEqual(resp_pdf.status_code, 200)
+        self.assertEqual(resp_pdf['Content-Type'], 'application/pdf')
+        resp_pdf.close()
+
 
 class MedFlowFixturesTest(TestCase):
     fixtures = ['catalogo_inicial.json', 'dados_demonstracao.json']

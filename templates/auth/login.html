@@ -63,8 +63,9 @@
         </button>
       </form>
 
-      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--mf-border); font-size: 12px; color: var(--mf-text-muted);">
-        Servidor local <strong>on-premise</strong> com proteção CSRF, autenticação e controle de permissões.
+      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--mf-border); font-size: 12px; color: var(--mf-text-muted); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span>Servidor local <strong>on-premise</strong> com proteção CSRF e RBAC.</span>
+        <a href="{% url 'manual_usuario' %}" style="font-weight: 600;">Manual do Usuário &rarr;</a>
       </div>
     </div>
   </div>

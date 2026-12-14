@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Manual do Usuário — MedFlow{% endblock %}
+
+{% block content %}
+<div class="mf-page-header">
+  <div>
+    <h1 class="mf-page-title">Manual do Usuário — MedFlow</h1>
+    <p class="mf-page-subtitle">Guia passo a passo para recepcionistas, médicos, fisioterapeutas e gestores da clínica.</p>
+  </div>
+  <div class="mf-header-actions">
+    <a href="{% url 'manual_usuario_pdf' %}?download=1" class="mf-btn mf-btn-outline">Baixar PDF</a>
+    <a href="{% url 'manual_usuario_pdf' %}" target="_blank" rel="noopener" class="mf-btn mf-btn-primary">Abrir PDF para Impressão</a>
+  </div>
+</div>
+
+<section class="mf-filter-bar" aria-label="Navegação do manual">
+  <div class="mf-tabs">
+    <a href="#acesso" class="mf-tab">1. Acesso</a>
+    <a href="#painel" class="mf-tab">2. Painel</a>
+    <a href="#pacientes" class="mf-tab">3. Pacientes &amp; LGPD</a>
+    <a href="#prontuario" class="mf-tab">4. Ficha &amp; PEP</a>
+    <a href="#cronograma" class="mf-tab">5. Cronograma</a>
+    <a href="#lembretes" class="mf-tab">6. Lembretes</a>
+    <a href="#catalogo" class="mf-tab">7. Catálogo &amp; Salas</a>
+    <a href="#financeiro" class="mf-tab">8. Financeiro</a>
+    <a href="#usuarios" class="mf-tab">9. Usuários</a>
+    <a href="#faq" class="mf-tab">10. FAQ</a>
+  </div>
+</section>
+
+<div class="mf-stack">
+  <section class="mf-card" id="acesso">
+    <div class="mf-card-header"><h2 class="mf-card-title">1. Primeiros Passos e Acesso ao Sistema</h2></div>
+    <div class="mf-card-body">
+      <p>Informe seu <strong>Usuário</strong> e <strong>Senha</strong> na tela inicial (<code>/entrar/</code>) e clique em <strong>Entrar no Sistema</strong>. Ao concluir o turno, clique em <strong>Sair</strong> no canto superior direito (a sessão expira automaticamente após 8 horas).</p>
+      <div class="mf-table-wrap" style="margin: 12px 0;">
+        <table class="mf-table">
+          <thead><tr><th>Perfil</th><th>Módulos Liberados</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Recepcionista</strong></td><td>Painel, Pacientes (cadastro, descrição, tags e anexos), Cronograma, Lembretes, Catálogo, Salas &amp; Equipamentos, Financeiro e próprio perfil. <em>Sem acesso ao PEP nem à gestão de usuários.</em></td></tr>
+            <tr><td><strong>Médico(a) / Fisioterapeuta</strong></td><td>Todos os módulos da recepção <strong>+ Prontuário Eletrônico do Paciente (PEP)</strong>.</td></tr>
+            <tr><td><strong>Administrador / Gestor</strong></td><td>Acesso integral, incluindo <strong>Usuários</strong> e <strong>Trilha de Auditoria LGPD</strong>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <img src="{% static 'manual/01_login.png' %}" alt="Tela de Login" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+    </div>
+  </section>
+
+  <section class="mf-card" id="painel">
+    <div class="mf-card-header"><h2 class="mf-card-title">2. Painel de Atendimento</h2></div>
+    <div class="mf-card-body">
+      <p>Exibe os 4 indicadores do dia, o <strong>Cronograma de Hoje</strong>, os <strong>Pacientes Recentes</strong> (com atalhos <strong>+ Agendar</strong> e <strong>Perfil</strong>) e os <strong>Recursos Rápidos</strong> para Lembretes, Catálogo, Salas e Faturamento.</p>
+      <img src="{% static 'manual/02_painel.png' %}" alt="Painel de Atendimento" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+    </div>
+  </section>
+
+  <section class="mf-card" id="pacientes">
+    <div class="mf-card-header"><h2 class="mf-card-title">3. Gestão de Pacientes e Privacidade (LGPD)</h2></div>
+    <div class="mf-card-body">
+      <ol>
+        <li><strong>Buscar paciente:</strong> em <strong>Pacientes</strong>, pesquise por nome, CPF, telefone, e-mail, tag ou doença, combinando filtros de Tag e Doença.</li>
+        <li><strong>Cadastrar paciente:</strong> clique em <strong>+ Novo Paciente</strong>, informe Nome Completo, CPF válido, Data de Nascimento e Telefone, e clique em <strong>Salvar</strong>.</li>
+        <li><strong>Revelar CPF completo (LGPD):</strong> o CPF aparece mascarado (<code>***.982.247-**</code>). Abra o perfil do paciente e clique em <strong>Revelar CPF (Auditado)</strong> para consultar todos os dígitos (o acesso é registrado em auditoria).</li>
+      </ol>
+      <img src="{% static 'manual/03_pacientes.png' %}" alt="Gestão de Pacientes" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+    </div>
+  </section>
+
+  <section class="mf-card" id="prontuario">
+    <div class="mf-card-header"><h2 class="mf-card-title">4. Ficha Clínica, Tags, Medicamentos, PEP e Anexos</h2></div>
+    <div class="mf-card-body">
+      <ol>
+        <li><strong>Tag rápida:</strong> no topo do perfil, digite o nome da tag, escolha a cor e clique em <strong>+ Aplicar Tag</strong>.</li>
+        <li><strong>Ficha clínica:</strong> na coluna esquerda, edite <strong>Descrição Clínica</strong> e <strong>Alergias</strong>, use os seletores pesquisáveis para adicionar/remover <strong>Tags</strong>, <strong>Doenças</strong> e <strong>Medicamentos de Uso Contínuo</strong> e clique em <strong>Salvar Alterações Clínicas</strong>.</li>
+        <li><strong>Prontuário Eletrônico (PEP):</strong> <em>(Médicos, Fisioterapeutas e Administradores)</em> preencha o formulário da coluna direita e clique em <strong>Registrar no Prontuário</strong>.</li>
+        <li><strong>Anexos:</strong> no rodapé do perfil, envie exames, receitas ou imagens (<strong>PDF, PNG, JPG, WEBP ou GIF</strong> até <strong>10 MB</strong>).</li>
+      </ol>
+      <img src="{% static 'manual/04_paciente_detalhe.png' %}" alt="Perfil do Paciente e PEP" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+    </div>
+  </section>
+
+  <section class="mf-card" id="cronograma">
+    <div class="mf-card-header"><h2 class="mf-card-title">5. Cronograma de Agendamentos</h2></div>
+    <div class="mf-card-body">
+      <ol>
+        <li>Clique em <strong>+ Novo Agendamento</strong> na barra superior ou no Cronograma.</li>
+        <li>Escolha paciente, profissional, motivo/especialidade, sala, equipamento (opcional), data/horário, duração e valor, e clique em <strong>Confirmar e Agendar Consulta</strong>.</li>
+        <li>O sistema <strong>bloqueia automaticamente conflitos</strong> de profissional, sala e equipamento e gera o lançamento de receita pendente no Financeiro.</li>
+        <li>Use as abas de período e os botões <strong>Confirmar</strong>, <strong>Iniciar</strong>, <strong>Concluir</strong> e <strong>Editar</strong> na tabela.</li>
+      </ol>
+      <img src="{% static 'manual/05_cronograma.png' %}" alt="Cronograma de Agendamentos" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+    </div>
+  </section>
+
+  <section class="mf-card" id="lembretes">
+    <div class="mf-card-header"><h2 class="mf-card-title">6. Central de Lembretes Automáticos</h2></div>
+    <div class="mf-card-body">
+      <p>Em <strong>Lembretes</strong>, clique em <strong>Gerar Lembretes para Próximos 7 Dias</strong> para criar avisos em lote e acione <strong>Disparar Agora</strong> (ou <strong>Reenviar</strong>) pelos canais WhatsApp, SMS ou E-mail.</p>
+      <img src="{% static 'manual/06_lembretes.png' %}" alt="Central de Lembretes" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+    </div>
+  </section>
+
+  <section class="mf-card" id="catalogo">
+    <div class="mf-card-header"><h2 class="mf-card-title">7. Catálogo Clínico e Salas &amp; Equipamentos</h2></div>
+    <div class="mf-card-body">
+      <p>Use <strong>Catálogo</strong> para manter Tags, Doenças (CID-10) e Medicamentos reutilizáveis, e <strong>Salas &amp; Equip.</strong> para gerenciar consultórios e equipamentos médicos disponíveis na agenda.</p>
+      <div class="mf-grid-1-1">
+        <img src="{% static 'manual/07_catalogo.png' %}" alt="Catálogo Clínico" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+        <img src="{% static 'manual/08_salas_equipamentos.png' %}" alt="Salas e Equipamentos" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+      </div>
+    </div>
+  </section>
+
+  <section class="mf-card" id="financeiro">
+    <div class="mf-card-header"><h2 class="mf-card-title">8. Financeiro, Cobranças em Atraso e Relatórios</h2></div>
+    <div class="mf-card-body">
+      <ol>
+        <li><strong>Filtros de período:</strong> selecione um atalho (<em>Todo o Período</em>, <em>Mês Atual</em>, <em>30d</em>, <em>90d</em>, <em>Este Ano</em>) ou um intervalo <strong>De / até</strong> para atualizar KPIs, DRE, gráficos e tabela.</li>
+        <li><strong>Cobranças vencidas e baixa:</strong> clique em <strong>Ver contas em atraso →</strong> na faixa de alerta (ou filtre por <em>Em Atraso</em>) e clique em <strong>Confirmar Pagto</strong> para dar baixa no recebimento.</li>
+        <li><strong>Lançamento manual e Excel:</strong> clique em <strong>+ Novo Lançamento</strong> para registrar receitas/despesas avulsas, <strong>Editar</strong> para corrigir títulos e <strong>Exportar CSV</strong> para abrir o extrato filtrado no Excel.</li>
+      </ol>
+      <img src="{% static 'manual/09_financeiro.png' %}" alt="Faturamento e Controle Financeiro" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+    </div>
+  </section>
+
+  <section class="mf-card" id="usuarios">
+    <div class="mf-card-header"><h2 class="mf-card-title">9. Usuários, Meu Perfil e Auditoria LGPD</h2></div>
+    <div class="mf-card-body">
+      <p>Clique no seu nome no topo direito para abrir seu perfil e anexar documentos (foto, CRM/CREFITO, certificados). Administradores também acessam a aba <strong>Usuários</strong> para criar/editar contas e inspecionar a <strong>Trilha de Auditoria (LGPD)</strong>.</p>
+      <div class="mf-grid-1-1">
+        <img src="{% static 'manual/10_usuarios.png' %}" alt="Usuários e Auditoria LGPD" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+        <img src="{% static 'manual/11_usuario_perfil.png' %}" alt="Perfil do Usuário" style="width: 100%; border-radius: 10px; border: 1px solid var(--mf-border);">
+      </div>
+    </div>
+  </section>
+
+  <section class="mf-card" id="faq">
+    <div class="mf-card-header"><h2 class="mf-card-title">10. Perguntas Frequentes (FAQ)</h2></div>
+    <div class="mf-card-body">
+      <ul>
+        <li><strong>Erro de CPF no cadastro:</strong> confirme se os 11 dígitos são válidos e se não pertencem a outro paciente já cadastrado.</li>
+        <li><strong>Agendamento bloqueado:</strong> o médico, a sala ou o equipamento selecionado já está ocupado nesse intervalo.</li>
+        <li><strong>Prontuário (PEP) indisponível:</strong> acesso restrito por sigilo LGPD a Médicos, Fisioterapeutas e Administradores.</li>
+        <li><strong>Arquivo recusado:</strong> envie apenas PDF, PNG, JPG, WEBP ou GIF válidos de até 10 MB.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}
