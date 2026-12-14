@@ -17,6 +17,11 @@ Galeria visual de todas as abas e telas principais do sistema **MedFlow** em exe
 | 09 | [Financeiro (Faturamento e Inteligência)](#09-financeiro-faturamento-e-inteligência) | `/financeiro/` | Fluxo de caixa, DRE gerencial, gráficos SVG, aging e exportação CSV |
 | 10 | [Usuários e Auditoria LGPD](#10-usuários-e-auditoria-lgpd) | `/usuarios/` | Controle de acesso por cargo (RBAC) e trilha de auditoria |
 | 11 | [Perfil do Usuário e Arquivos](#11-perfil-do-usuário-e-arquivos) | `/usuarios/<id>/perfil/` | Dados do profissional e upload autenticado de PDFs e imagens |
+| 12 | [Novo Agendamento](#12-novo-agendamento) | `/agendamentos/novo/` | Formulário com validação anti-conflito de médico, sala e equipamento |
+| 13 | [Cadastro de Paciente](#13-cadastro-de-paciente) | `/pacientes/novo/` | Cadastro completo com validação de CPF e seletores clínicos AJAX |
+| 14 | [Financeiro — Topo, KPIs e DRE](#14-financeiro--topo-kpis-e-dre) | `/financeiro/` | Recorte superior com 8 KPIs, fluxo mensal SVG e DRE gerencial |
+| 15 | [Financeiro — Análises e Aging](#15-financeiro--análises-e-aging) | `/financeiro/` | Recorte inferior com donut SVG, categorias, profissionais e aging |
+| 16 | [Manual do Usuário Integrado](#16-manual-do-usuário-integrado) | `/manual/` | Guia ilustrado publicado diretamente pelo servidor Django |
 
 ---
 
@@ -112,3 +117,43 @@ Painel gerencial completo 100% *on-premise* (gráficos SVG nativos, sem CDNs ext
 Página individual do perfil profissional permitindo visualizar dados cadastrais e anexar/baixar arquivos autenticados (foto de perfil, cópia de CRM/CREFITO, certificados e documentos em PDF ou imagem até 10 MB).
 
 ![Perfil do Usuário e Arquivos](imagens/11_usuario_perfil.png)
+
+---
+
+## 12. Novo Agendamento
+
+Formulário de criação de consultas presenciais com vinculação de paciente, profissional, sala, equipamento, valor e forma de pagamento, impedindo automaticamente choques de horário.
+
+![Formulário de Novo Agendamento](imagens/12_agendamento_novo.png)
+
+---
+
+## 13. Cadastro de Paciente
+
+Formulário cadastral com validação matemática de CPF, dados de contato, convênio, alergias, descrição clínica editável e seletores pesquisáveis via AJAX para tags, doenças/comorbidades e medicamentos contínuos.
+
+![Formulário de Cadastro de Paciente](imagens/13_paciente_novo.png)
+
+---
+
+## 14. Financeiro — Topo, KPIs e DRE
+
+Recorte de alta legibilidade da metade superior do módulo financeiro, destacando o filtro de período global, o alerta de inadimplência, os 8 KPIs gerenciais, o gráfico SVG de fluxo de caixa mensal e o DRE Gerencial Simplificado.
+
+![Financeiro — KPIs, Fluxo Mensal e DRE](imagens/14_financeiro_topo.png)
+
+---
+
+## 15. Financeiro — Análises e Aging
+
+Recorte da seção analítica complementar do módulo financeiro com o gráfico de rosca (Donut SVG) de formas de pagamento, categorias financeiras (centros de custo), faturamento por profissional, comparativo Particular vs. Convênios e aging de recebíveis.
+
+![Financeiro — Análises Complementares e Aging](imagens/15_financeiro_analises.png)
+
+---
+
+## 16. Manual do Usuário Integrado
+
+Manual ilustrado acessível diretamente pelo servidor local em `/manual/`, com índice navegável, busca visual por módulo e download da versão PDF em `/manual/pdf/`.
+
+![Manual do Usuário Integrado](imagens/16_manual_usuario.png)
