@@ -1,25 +1,85 @@
-# Diagramas de Arquitetura e Dados — MedFlow
+# Diagramas de Arquitetura, Comportamento e Dados — MedFlow
 
-Este documento reúne os diagramas arquiteturais, de modelo de dados e de fluxo operacional do **MedFlow**.
+Diagramas atualizados refletindo a arquitetura *on-premise*, os atores e casos de uso, o ciclo de estados de um agendamento, o modelo entidade-relacionamento (14 entidades) e o fluxo operacional/financeiro do **MedFlow**.
+
+---
 
 ## 1. Arquitetura On-Premise
 
 ```mermaid
 flowchart TB
-    Browser["Navegador Local (Clínica)"] -->|"HTTP/HTTPS + CSRF + Session"| Django["Django 6.1 (config / baseApp)"]
-    Django --> Views["Views & Decorators RBAC (security.py)"]
-    Views --> Forms["Formulários & Validadores CPF/Arquivos"]
+    Browser["Navegador Local / HTTPS Proxy"] -->|"HTTP/HTTPS + CSRF + Session"| Django["Django 6.1 (config / baseApp)"]
+    Django --> Views["Views & RBAC Decorators (security.py)"]
+    Views --> Forms["Formulários & Validadores CPF / Magic Bytes"]
     Views --> FinStats["Motor Analítico Financeiro (financeiro_stats.py)"]
     Views --> Templates["Templates Django + SVG Nativo + CSS Puro"]
-    Templates --> Assets["Static JS Leve (AJAX Picker / Tooltips)"]
+    Views --> Manual["Manual do Usuário Integrado (/manual/)"]
+    Templates --> Assets["JS Vanilla Leve (AJAX Picker / Tooltips SVG)"]
     Views --> ORM["Django ORM"]
     ORM --> SQLite[("SQLite Local (db.sqlite3)")]
-    Views --> Media[("Armazenamento Local Protegido (media/)")]
+    Views --> Media[("Anexos Locais Protegidos (media/)")]
 ```
 
 ---
 
-## 2. Modelo Entidade-Relacionamento (Banco de Dados)
+## 2. Diagrama de Casos de Uso (Atores e Permissões)
+
+```mermaid
+flowchart LR
+    Recep["Recepcionista"]
+    Med["Médico / Fisioterapeuta"]
+    Admin["Administrador / Gestor"]
+
+    UC_Login(["Autenticação & CSRF (/entrar/)"])
+    UC_Pac(["Gerenciar Pacientes, Tags, Anexos e CPF Auditado"])
+    UC_Ag(["Agendar Consultas, Salas, Equipamentos e Lembretes"])
+    UC_Cat(["Gerenciar Catálogo Clínico"])
+    UC_Fin(["Gerenciar Financeiro, DRE, Inadimplência e CSV"])
+    UC_PEP(["Registrar Prontuário Eletrônico (PEP)"])
+    UC_Adm(["Gerenciar Usuários (RBAC) e Auditoria LGPD"])
+
+    Recep --> UC_Login
+    Med --> UC_Login
+    Admin --> UC_Login
+
+    Recep --> UC_Pac
+    Recep --> UC_Ag
+    Recep --> UC_Cat
+    Recep --> UC_Fin
+
+    Med --> UC_Pac
+    Med --> UC_Ag
+    Med --> UC_Cat
+    Med --> UC_Fin
+    Med --> UC_PEP
+
+    Admin --> UC_Pac
+    Admin --> UC_Ag
+    Admin --> UC_Cat
+    Admin --> UC_Fin
+    Admin --> UC_PEP
+    Admin --> UC_Adm
+```
+
+---
+
+## 3. Diagrama de Estados do Agendamento
+
+```mermaid
+stateDiagram-v2
+    [*] --> Agendado
+    Agendado --> Confirmado : Confirmar
+    Agendado --> Cancelado : Cancelar
+    Confirmado --> EmAtendimento : Iniciar
+    Confirmado --> Cancelado : Cancelar
+    EmAtendimento --> Concluido : Concluir
+    Concluido --> [*]
+    Cancelado --> [*]
+```
+
+---
+
+## 4. Modelo Entidade-Relacionamento (Banco SQLite)
 
 ```mermaid
 erDiagram
@@ -51,7 +111,7 @@ erDiagram
 
 ---
 
-## 3. Fluxo Operacional e Financeiro
+## 5. Fluxo Operacional e Financeiro
 
 ```mermaid
 flowchart LR
